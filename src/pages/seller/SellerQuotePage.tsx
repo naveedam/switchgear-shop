@@ -49,6 +49,8 @@ interface QuoteLineItem {
    const [deliveryTerms, setDeliveryTerms] = useState('');
    const [paymentTerms, setPaymentTerms] = useState('');
    const [notes, setNotes] = useState('');
+  const [freight, setFreight] = useState('0');
+  const [reopening, setReopening] = useState(false);
    const [loading, setLoading] = useState(true);
  
    useEffect(() => {
@@ -86,6 +88,7 @@ interface QuoteLineItem {
          setDeliveryTerms(quoteData.delivery_terms || '');
          setPaymentTerms(quoteData.payment_terms || '');
          setNotes(quoteData.notes || '');
+         setFreight(String((quoteData as unknown as { freight_amount?: number }).freight_amount ?? 0));
  
          // Load existing quote items
          const { data: existingItems } = await supabase
@@ -184,7 +187,7 @@ interface QuoteLineItem {
        // Update quote terms
        await supabase
          .from('seller_quotes')
-         .update({ delivery_terms: deliveryTerms, payment_terms: paymentTerms, notes })
+         .update({ delivery_terms: deliveryTerms, payment_terms: paymentTerms, notes, freight_amount: Number(freight) || 0 } as never)
          .eq('id', quote.id);
  
        toast({ title: 'Saved', description: 'Quote draft saved' });
@@ -199,9 +202,24 @@ interface QuoteLineItem {
      if (success) {
        toast({ title: 'Submitted', description: 'Your quote has been submitted to the buyer' });
        navigate('/seller/rfqs');
+     } else {
+       toast({ title: 'Quote not submitted', description: 'The RFQ may have closed or passed its deadline.', variant: 'destructive' });
      }
    };
  
+   const locked = !!quote && ['submitted', 'revised', 'partially_accepted', 'accepted'].includes(quote.status);
+   const q = quote as unknown as { revision_no?: number; revision_requested_note?: string | null; status?: string } | null;
+
+   const handleReopen = async () => {
+     if (!quote) return;
+     setReopening(true);
+     const { data, error } = await (supabase.rpc as unknown as (fn: string, a: Record<string, unknown>) => Promise<{ data: number | null; error: { message: string } | null }>)('reopen_quote', { p_quote: quote.id });
+     setReopening(false);
+     if (error) { toast({ title: 'Can’t revise', description: error.message, variant: 'destructive' }); return; }
+     setQuote({ ...quote, status: 'draft', revision_no: data } as unknown as SellerQuote);
+     toast({ title: `Revision ${data} started`, description: 'Change your prices or terms, then submit again. The buyer keeps your earlier version on record.' });
+   };
+
    const { subtotal, taxAmount, grandTotal } = calculateTotals();
    const quotedCount = Array.from(lineItems.values()).filter(i => i.isQuoting && i.unitPrice > 0).length;
  
@@ -227,6 +245,12 @@ interface QuoteLineItem {
              </Button>
              <h1 className="text-3xl font-bold">{rfq?.rfq_number}</h1>
              <p className="text-lg text-muted-foreground">{rfq?.title}</p>
+             {q?.revision_requested_note && (
+               <div role="status" className="mt-3 rounded-md border border-signal/60 bg-signal/10 p-3 text-sm">
+                 <span className="font-semibold">The buyer asked for a revision:</span> {q.revision_requested_note}
+                 {locked && ' — press “Revise quote” to change it.'}
+               </div>
+             )}
              {rfq?.required_delivery_date && (
                <p className="text-sm text-muted-foreground mt-1">
                  Required by: {format(new Date(rfq.required_delivery_date), 'dd MMM yyyy')}
@@ -273,7 +297,7 @@ interface QuoteLineItem {
                              onCheckedChange={(checked) =>
                                updateLineItem(item.id, 'isQuoting', checked)
                              }
-                             disabled={quote?.status === 'submitted'}
+                             disabled={locked}
                            />
                            <div className="flex-1">
                              <div className="flex justify-between mb-2">
@@ -303,7 +327,7 @@ interface QuoteLineItem {
                                      onChange={(e) =>
                                        updateLineItem(item.id, 'unitPrice', parseFloat(e.target.value) || 0)
                                      }
-                                     disabled={quote?.status === 'submitted'}
+                                     disabled={locked}
                                    />
                                  </div>
                                  <div>
@@ -315,7 +339,7 @@ interface QuoteLineItem {
                                        updateLineItem(item.id, 'availableQty', parseInt(e.target.value) || 0)
                                      }
                                      max={item.quantity}
-                                     disabled={quote?.status === 'submitted'}
+                                     disabled={locked}
                                    />
                                  </div>
                                  <div>
@@ -326,7 +350,7 @@ interface QuoteLineItem {
                                      onChange={(e) =>
                                        updateLineItem(item.id, 'leadTimeDays', parseInt(e.target.value) || 0)
                                      }
-                                     disabled={quote?.status === 'submitted'}
+                                     disabled={locked}
                                    />
                                  </div>
                                  <div>
@@ -335,7 +359,7 @@ interface QuoteLineItem {
                                      value={lineItem.brand}
                                      onChange={(e) => updateLineItem(item.id, 'brand', e.target.value)}
                                      placeholder="e.g., Schneider"
-                                     disabled={quote?.status === 'submitted'}
+                                     disabled={locked}
                                    />
                                  </div>
                                 </div>
@@ -347,7 +371,7 @@ interface QuoteLineItem {
                                       value={lineItem.quotedPartNumber}
                                       onChange={(e) => updateLineItem(item.id, 'quotedPartNumber', e.target.value)}
                                       placeholder={(item as any).part_number || ''}
-                                      disabled={quote?.status === 'submitted'}
+                                      disabled={locked}
                                     />
                                   </div>
                                   <div>
@@ -356,7 +380,7 @@ interface QuoteLineItem {
                                       type="number"
                                       value={lineItem.warrantyMonths}
                                       onChange={(e) => updateLineItem(item.id, 'warrantyMonths', parseInt(e.target.value) || 0)}
-                                      disabled={quote?.status === 'submitted'}
+                                      disabled={locked}
                                     />
                                   </div>
                                   <div>
@@ -365,7 +389,7 @@ interface QuoteLineItem {
                                       className="w-full h-10 rounded-md border border-input bg-background px-3 text-sm"
                                       value={lineItem.compatibilityType}
                                       onChange={(e) => updateLineItem(item.id, 'compatibilityType', e.target.value)}
-                                      disabled={quote?.status === 'submitted'}
+                                      disabled={locked}
                                     >
                                       <option value="">—</option>
                                       <option value="exact">Exact match</option>
@@ -377,10 +401,10 @@ interface QuoteLineItem {
                                   </div>
                                 </div>
                                 <div className="flex flex-wrap gap-4 mt-3 text-sm">
-                                  <label className="flex items-center gap-2"><Checkbox checked={lineItem.exactMatch} onCheckedChange={(c) => updateLineItem(item.id, 'exactMatch', !!c)} disabled={quote?.status === 'submitted'} />Exact match</label>
-                                  <label className="flex items-center gap-2"><Checkbox checked={lineItem.replacementAvailable} onCheckedChange={(c) => updateLineItem(item.id, 'replacementAvailable', !!c)} disabled={quote?.status === 'submitted'} />Replacement available</label>
-                                  <label className="flex items-center gap-2"><Checkbox checked={lineItem.refurbishedAvailable} onCheckedChange={(c) => updateLineItem(item.id, 'refurbishedAvailable', !!c)} disabled={quote?.status === 'submitted'} />Refurbished available</label>
-                                  <label className="flex items-center gap-2"><Checkbox checked={lineItem.stockAvailable} onCheckedChange={(c) => updateLineItem(item.id, 'stockAvailable', !!c)} disabled={quote?.status === 'submitted'} />In stock</label>
+                                  <label className="flex items-center gap-2"><Checkbox checked={lineItem.exactMatch} onCheckedChange={(c) => updateLineItem(item.id, 'exactMatch', !!c)} disabled={locked} />Exact match</label>
+                                  <label className="flex items-center gap-2"><Checkbox checked={lineItem.replacementAvailable} onCheckedChange={(c) => updateLineItem(item.id, 'replacementAvailable', !!c)} disabled={locked} />Replacement available</label>
+                                  <label className="flex items-center gap-2"><Checkbox checked={lineItem.refurbishedAvailable} onCheckedChange={(c) => updateLineItem(item.id, 'refurbishedAvailable', !!c)} disabled={locked} />Refurbished available</label>
+                                  <label className="flex items-center gap-2"><Checkbox checked={lineItem.stockAvailable} onCheckedChange={(c) => updateLineItem(item.id, 'stockAvailable', !!c)} disabled={locked} />In stock</label>
                                 </div>
                                 <div className="mt-3">
                                   <Label className="text-xs">Compatibility / replacement notes</Label>
@@ -389,7 +413,7 @@ interface QuoteLineItem {
                                     value={lineItem.compatibilityNotes}
                                     onChange={(e) => updateLineItem(item.id, 'compatibilityNotes', e.target.value)}
                                     placeholder="e.g. ABB PP886 is direct replacement for obsolete PP865 in 800xA systems"
-                                    disabled={quote?.status === 'submitted'}
+                                    disabled={locked}
                                   />
                                  </div>
                                 </>
@@ -416,7 +440,7 @@ interface QuoteLineItem {
                        value={deliveryTerms}
                        onChange={(e) => setDeliveryTerms(e.target.value)}
                        placeholder="e.g., Ex-Works Bangalore"
-                       disabled={quote?.status === 'submitted'}
+                       disabled={locked}
                      />
                    </div>
                    <div className="space-y-2">
@@ -425,7 +449,7 @@ interface QuoteLineItem {
                        value={paymentTerms}
                        onChange={(e) => setPaymentTerms(e.target.value)}
                        placeholder="e.g., 30 days credit"
-                       disabled={quote?.status === 'submitted'}
+                       disabled={locked}
                      />
                    </div>
                  </div>
@@ -435,7 +459,7 @@ interface QuoteLineItem {
                      value={notes}
                      onChange={(e) => setNotes(e.target.value)}
                      placeholder="Any additional terms or comments..."
-                     disabled={quote?.status === 'submitted'}
+                     disabled={locked}
                    />
                  </div>
                </CardContent>
@@ -461,14 +485,20 @@ interface QuoteLineItem {
                    <span className="text-muted-foreground">GST (18%)</span>
                    <span className="font-medium">₹{taxAmount.toLocaleString()}</span>
                  </div>
+                 <div className="flex items-center justify-between gap-2">
+                   <Label htmlFor="q-freight" className="font-normal text-muted-foreground">Freight / delivery (₹)</Label>
+                   <Input id="q-freight" className="h-8 w-28 text-right" inputMode="decimal" value={freight} disabled={locked}
+                     onChange={(e) => setFreight(e.target.value.replace(/[^\d.]/g, ''))} />
+                 </div>
                  <hr />
                  <div className="flex justify-between text-lg font-semibold">
                    <span>Grand Total</span>
-                   <span>₹{grandTotal.toLocaleString()}</span>
+                   <span>₹{(grandTotal + (Number(freight) || 0)).toLocaleString()}</span>
                  </div>
+                 <p className="text-xs text-muted-foreground">Buyers compare total landed cost: price + GST + freight.</p>
  
                  <div className="space-y-2 pt-4">
-                   {quote?.status !== 'submitted' && (
+                   {!locked && (
                      <>
                        <Button
                          variant="outline"
@@ -489,10 +519,17 @@ interface QuoteLineItem {
                        </Button>
                      </>
                    )}
-                   {quote?.status === 'submitted' && (
-                     <p className="text-sm text-center text-muted-foreground">
-                       Quote has been submitted and is awaiting buyer response.
-                     </p>
+                   {locked && (
+                     <>
+                       <p className="text-sm text-center text-muted-foreground">
+                         Submitted{q?.revision_no && q.revision_no > 1 ? ` (revision ${q.revision_no})` : ''}. Waiting for the buyer.
+                       </p>
+                       {quote?.status !== 'accepted' && (
+                         <Button variant="outline" className="w-full" onClick={handleReopen} disabled={reopening}>
+                           {reopening ? 'Opening…' : 'Revise quote'}
+                         </Button>
+                       )}
+                     </>
                    )}
                  </div>
  

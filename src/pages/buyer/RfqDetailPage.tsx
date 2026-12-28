@@ -14,6 +14,7 @@ import { useRfqService } from '@/hooks/useRfqService';
 import { RFQ, RFQItem, SellerQuote, SellerQuoteItem } from '@/types/rfq';
 import { useToast } from '@/hooks/use-toast';
 import Currency from '@/components/ui/currency';
+import RfqProcurementPanel, { type PanelSelection } from '@/components/buyer/RfqProcurementPanel';
 
 interface QuoteSelection {
   quoteItemId: string;
@@ -70,6 +71,12 @@ const RfqDetailPage = () => {
   };
 
   const isSelected = (quoteItemId: string) => selections.some(s => s.quoteItemId === quoteItemId);
+
+  const togglePanelSelection = (sel: PanelSelection) => {
+    setSelections(prev => prev.some(s => s.quoteItemId === sel.quoteItemId)
+      ? prev.filter(s => s.quoteItemId !== sel.quoteItemId)
+      : [...prev.filter(s => s.rfqItemId !== sel.rfqItemId), sel]);
+  };
 
   // Find best price per RFQ item
   const bestPricePerItem = new Map<string, { quoteItemId: string; price: number }>();
@@ -214,6 +221,12 @@ const RfqDetailPage = () => {
 
         <div className="grid gap-6 lg:grid-cols-4">
           <div className="lg:col-span-3">
+            <RfqProcurementPanel
+              rfqId={rfq.id} rfqNumber={rfq.rfq_number} expiresAt={rfq.expires_at ?? null}
+              closed={['converted', 'cancelled', 'closed'].includes(rfq.status)}
+              isSelected={isSelected} onToggle={togglePanelSelection}
+            />
+
             <Tabs defaultValue="comparison">
               <TabsList>
                 <TabsTrigger value="comparison">Quote Comparison</TabsTrigger>
