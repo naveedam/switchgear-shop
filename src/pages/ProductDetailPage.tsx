@@ -19,6 +19,7 @@ const ProductDetailPage: React.FC = () => {
   const { productSlug } = useParams();
   const [product, setProduct] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const [catSpecs, setCatSpecs] = useState<{ label: string; unit: string | null; value: string }[]>([]);
   const { addToCart } = useCart();
   const navigate = useNavigate();
   const productId = productSlug?.match(UUID_AT_END)?.[1] ?? productSlug;
@@ -34,6 +35,9 @@ const ProductDetailPage: React.FC = () => {
           .single();
         if (error) throw error;
         setProduct(data);
+        const { data: sp } = await (supabase.rpc as unknown as (fn: string, a: Record<string, unknown>) => Promise<{ data: { label: string; unit: string | null; value: string }[] | null }>)(
+          'product_specs', { p_product: productId });
+        setCatSpecs((sp ?? []).filter((x) => x.value != null && x.value !== ''));
       } catch (err) {
         console.error('Error fetching product:', err);
       } finally {
@@ -90,6 +94,13 @@ const ProductDetailPage: React.FC = () => {
     { name: 'CE Marked',               value: product.ce_marked ? 'Yes' : null },
     { name: 'RoHS Compliant',          value: product.rohs_compliant ? 'Yes' : null },
   ].filter(s => s.value != null);
+  // Category-specific specifications (plywood grade, glass thickness, purifier stages…)
+  // when the product has them; the electrical list above is the fallback.
+  const specRows = catSpecs.length && !product.category
+    ? catSpecs.map((x) => ({ name: x.label + (x.unit ? ` (${x.unit})` : ''), value: x.value }))
+        .concat(product.model_number ? [{ name: 'Model Number', value: product.model_number }] : [])
+        .concat(product.hsn_code ? [{ name: 'HSN Code', value: product.hsn_code }] : [])
+    : specs;
 
   const handleAddToCart = () => {
     addToCart({
@@ -180,13 +191,13 @@ const ProductDetailPage: React.FC = () => {
       </div>
 
       {/* Specifications */}
-      {specs.length > 0 && (
+      {specRows.length > 0 && (
         <div className="border border-border rounded-xl overflow-hidden">
           <div className="bg-muted/50 px-6 py-3 border-b border-border">
             <h2 className="font-semibold text-foreground">Specifications</h2>
           </div>
           <div className="divide-y divide-border">
-            {specs.map((spec) => (
+            {specRows.map((spec) => (
               <div key={spec.name} className="grid grid-cols-2 px-6 py-3">
                 <span className="text-sm text-muted-foreground">{spec.name}</span>
                 <span className="text-sm font-medium text-foreground">{spec.value}</span>

@@ -344,7 +344,7 @@ async function sitemap(res: any) {
   const cats = new Set<string>();
   const brandCats = new Map<string, number>();
   for (let offset = 0, page = 0; page < 45; page++, offset += 1000) {
-    const r = await rest('products', { select: 'id,name,category,updated_at,brands(name)', status: 'eq.active', order: 'id.asc', limit: '1000', offset: String(offset) });
+    const r = await rest('products', { select: 'id,name,category,updated_at,brands(name)', status: 'eq.active', category: 'not.is.null', order: 'id.asc', limit: '1000', offset: String(offset) });
     const rows: any[] = await r.json();
     for (const p of rows) {
       if (p.category) cats.add(String(p.category).replace(/_/g, '-'));

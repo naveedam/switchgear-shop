@@ -67,7 +67,10 @@ export const useCategoryTree = (verticalCode?: string) =>
 
 /** Link into the existing shop listing for a category, or null if it has no products yet. */
 export const shopLinkFor = (n: CategoryNode): string | null => {
-  if (!n.shop_category || n.product_count === 0) return null;
+  if (n.product_count === 0) return null;
+  // Electrical categories keep their established SwitchgearShop pages (and SEO);
+  // everything else uses the spec-filtered category page.
+  if (!n.shop_category) return `/platform/c/${n.id}`;
   return n.legacy_subcategory_id
     ? `/categories/${n.shop_category}?subcategory=${n.legacy_subcategory_id}`
     : `/categories/${n.shop_category}`;

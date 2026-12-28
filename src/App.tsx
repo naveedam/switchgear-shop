@@ -4,6 +4,7 @@ import MainLayout from './components/layout/MainLayout';
 import Index from './pages/Index';
 import NotFound from './pages/NotFound';
 const AdminDashboard = lazy(() => import('./pages/AdminDashboard'));
+const CategoryShopPage = lazy(() => import('./pages/platform/CategoryShopPage'));
 const PurchaseOrdersPage = lazy(() => import('./pages/workspace/PurchaseOrdersPage'));
 const CommunityPage = lazy(() => import('./pages/community/CommunityPage'));
 const CommunitiesManagePage = lazy(() => import('./pages/workspace/CommunitiesManagePage'));
@@ -144,6 +145,7 @@ function App() {
             <Route index element={<Index />} />
             <Route path="platform" element={<PlatformHome />} />
             <Route path="platform/facilities" element={<VerticalPage code="facilities" />} />
+            <Route path="platform/c/:categoryId" element={<CategoryShopPage />} />
             <Route path="platform/:verticalCode" element={<VerticalPage />} />
             <Route path="invite/:token" element={<InvitePage />} />
             <Route path="onboarding" element={<ProtectedRoute><OnboardingPage /></ProtectedRoute>} />

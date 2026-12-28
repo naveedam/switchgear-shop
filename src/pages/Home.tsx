@@ -49,7 +49,8 @@ const Home: React.FC = () => {
       const { count: totalCount } = await supabase
         .from('products')
         .select('*', { count: 'exact', head: true })
-        .eq('status', 'active');
+        .eq('status', 'active')
+        .not('category', 'is', null);
 
       // 2. Total brand count
       const { count: brandCount } = await supabase

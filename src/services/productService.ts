@@ -83,7 +83,10 @@ export const fetchCategoryProducts = async (
         companies ( id, name ),
         product_subcategories ( id, name )
       `, { count: 'exact' })
-      .eq('status', 'active');
+      .eq('status', 'active')
+      // SwitchgearShop lists electrical products only: products from other
+      // trades (plywood, tiles…) have no shop category and live on /platform.
+      .not('category', 'is', null);
 
     // Filters
     if (filter.categoryId) {
