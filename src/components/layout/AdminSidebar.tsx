@@ -81,6 +81,11 @@ const menuItems = [
     icon: ShoppingCart,
   },
   {
+    name: 'Organisations',
+    href: '/admin/organisations',
+    icon: Building,
+  },
+  {
     name: 'Trades & categories',
     href: '/admin/taxonomy',
     icon: Network,

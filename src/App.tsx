@@ -4,6 +4,9 @@ import MainLayout from './components/layout/MainLayout';
 import Index from './pages/Index';
 import NotFound from './pages/NotFound';
 const AdminDashboard = lazy(() => import('./pages/AdminDashboard'));
+const CommunityPage = lazy(() => import('./pages/community/CommunityPage'));
+const CommunitiesManagePage = lazy(() => import('./pages/workspace/CommunitiesManagePage'));
+const AdminOrganisations = lazy(() => import('./pages/admin/AdminOrganisations'));
 const SellerOffers = lazy(() => import('./pages/seller/SellerOffers'));
 const SellerNewProduct = lazy(() => import('./pages/seller/SellerNewProduct'));
 const AdminProductSubmissions = lazy(() => import('./pages/admin/AdminProductSubmissions'));
@@ -145,6 +148,8 @@ function App() {
             <Route path="onboarding" element={<ProtectedRoute><OnboardingPage /></ProtectedRoute>} />
             <Route path="workspace" element={<ProtectedRoute><WorkspacePage /></ProtectedRoute>} />
             <Route path="workspace/sites" element={<ProtectedRoute><SitesPage /></ProtectedRoute>} />
+            <Route path="workspace/communities" element={<ProtectedRoute><CommunitiesManagePage /></ProtectedRoute>} />
+            <Route path="communities/:slug" element={<CommunityPage />} />
             <Route path="account/team" element={
               <ProtectedRoute>
                 <TeamPage />
@@ -249,6 +254,7 @@ function App() {
             <Route path="products" element={<AdminProducts />} />
             <Route path="products/:id" element={<EditProduct />} />
             <Route path="taxonomy" element={<AdminTaxonomy />} />
+            <Route path="organisations" element={<AdminOrganisations />} />
             <Route path="product-submissions" element={<AdminProductSubmissions />} />
             <Route path="categories" element={<AdminCategories />} />
             <Route path="categories/:id" element={<EditCategory />} />

@@ -2,7 +2,7 @@ import React from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
-  FolderKanban, FileUp, Send, ShoppingCart, Users, Building2, ClipboardList, PackageSearch, ArrowRight,
+  FolderKanban, FileUp, Send, ShoppingCart, Users, Building2, ClipboardList, PackageSearch, ArrowRight, Home,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -22,14 +22,16 @@ const A = {
   orders:    { label: 'Orders', text: 'Track deliveries and invoices', to: '/orders', icon: <ClipboardList className="h-5 w-5" />, perm: 'orders.view' },
   sites:     { label: 'Sites & buildings', text: 'Every location you buy for', to: '/workspace/sites', icon: <Building2 className="h-5 w-5" />, perm: 'projects.view' },
   supplies:  { label: 'Order supplies', text: 'Housekeeping, PPE, tools and consumables', to: '/platform/facilities', icon: <PackageSearch className="h-5 w-5" /> },
+  communities: { label: 'Community stores', text: 'A shop for the residents of your buildings', to: '/workspace/communities', icon: <Home className="h-5 w-5" />, perm: 'community.manage' },
   team:      { label: 'Team', text: 'Invite colleagues and set who approves', to: '/account/team', icon: <Users className="h-5 w-5" /> },
 } satisfies Record<string, Action>;
 
 const BY_TYPE: Record<string, { headline: string; actions: Action[] }> = {
-  developer:  { headline: 'Buy for every project and phase from one place.', actions: [A.projects, A.drawing, A.rfqs, A.sites, A.orders, A.team] },
-  fm:         { headline: 'Keep every building you manage stocked and maintained.', actions: [A.sites, A.supplies, A.rfqs, A.orders, A.shop, A.team] },
+  developer:  { headline: 'Buy for every project and phase from one place.', actions: [A.projects, A.drawing, A.rfqs, A.sites, A.orders, A.communities, A.team] },
+  fm:         { headline: 'Keep every building you manage stocked and maintained.', actions: [A.sites, A.supplies, A.rfqs, A.orders, A.communities, A.shop, A.team] },
   contractor: { headline: 'From drawing to delivery for every job.', actions: [A.drawing, A.projects, A.rfqs, A.shop, A.orders, A.team] },
   interior:   { headline: 'Boards, finishes and hardware for every fit-out.', actions: [A.projects, A.rfqs, A.shop, A.orders, A.sites, A.team] },
+  resident_household: { headline: 'Home upgrades delivered to your flat.', actions: [A.shop, A.orders] },
   buyer:      { headline: 'Everything your premises need, with GST invoices.', actions: [A.shop, A.rfqs, A.orders, A.projects, A.team] },
 };
 
@@ -85,7 +87,7 @@ const WorkspacePage: React.FC = () => {
         )}
       </header>
 
-      {!org.onboarding_completed_at && can('org.manage') && (
+      {!org.onboarding_completed_at && can('org.manage') && org.org_type !== 'resident_household' && (
         <Card className="border-signal/60 bg-signal/5">
           <CardContent className="flex flex-col gap-3 py-5 md:flex-row md:items-center md:justify-between">
             <div>
@@ -97,14 +99,14 @@ const WorkspacePage: React.FC = () => {
         </Card>
       )}
 
-      <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      {org.org_type !== 'resident_household' && <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {stats.map(([label, value]) => (
           <div key={label} className="rounded-lg border bg-card p-4">
             <dt className="text-sm text-muted-foreground">{label}</dt>
             <dd className="mt-1 text-2xl font-semibold tabular-nums">{value ?? '—'}</dd>
           </div>
         ))}
-      </dl>
+      </dl>}
 
       <section>
         <h2 className="text-lg font-semibold">Get things done</h2>
@@ -124,7 +126,7 @@ const WorkspacePage: React.FC = () => {
         </div>
       </section>
 
-      {org.onboarding_completed_at && can('org.manage') && (
+      {org.onboarding_completed_at && can('org.manage') && org.org_type !== 'resident_household' && (
         <p className="text-sm text-muted-foreground">
           <Link to="/onboarding" className="underline hover:text-primary">Edit company profile</Link>
         </p>
