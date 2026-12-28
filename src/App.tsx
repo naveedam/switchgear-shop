@@ -4,6 +4,7 @@ import MainLayout from './components/layout/MainLayout';
 import Index from './pages/Index';
 import NotFound from './pages/NotFound';
 const AdminDashboard = lazy(() => import('./pages/AdminDashboard'));
+const AdminTaxonomy = lazy(() => import('./pages/admin/AdminTaxonomy'));
 const PlatformHome = lazy(() => import('./pages/platform/PlatformHome'));
 const VerticalPage = lazy(() => import('./pages/platform/VerticalPage'));
 const TeamPage = lazy(() => import('./pages/account/TeamPage'));
@@ -238,6 +239,7 @@ function App() {
             <Route index element={<AdminDashboard />} />
             <Route path="products" element={<AdminProducts />} />
             <Route path="products/:id" element={<EditProduct />} />
+            <Route path="taxonomy" element={<AdminTaxonomy />} />
             <Route path="categories" element={<AdminCategories />} />
             <Route path="categories/:id" element={<EditCategory />} />
             <Route path="subcategories" element={<AdminSubcategories />} />
