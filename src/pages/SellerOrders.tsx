@@ -1,4 +1,6 @@
 import React, { useState, useEffect } from "react";
+import DispatchDialog from '@/components/fulfilment/DispatchDialog';
+import DeliveriesPanel from '@/components/fulfilment/DeliveriesPanel';
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -113,6 +115,7 @@ const SellerOrders: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [dispatchId, setDispatchId] = useState<string | null>(null);
   
   // Dialog states
   const [selectedOrder, setSelectedOrder] = useState<SellerOrderWithDetails | null>(null);
@@ -643,15 +646,9 @@ const SellerOrders: React.FC = () => {
                   )}
                   {(order.status === "accepted" || order.status === "processing") && (
                     <>
-                      <Button
-                        size="sm"
-                        onClick={() => {
-                          setSelectedOrder(order);
-                          setShowFulfillDialog(true);
-                        }}
-                      >
+                      <Button size="sm" onClick={() => setDispatchId(order.id)}>
                         <Truck className="h-4 w-4 mr-1" />
-                        Mark Shipped
+                        Dispatch
                       </Button>
                       {!order.seller_invoice_url && (
                         <Button
@@ -670,10 +667,11 @@ const SellerOrders: React.FC = () => {
                   )}
                   {order.status === "shipped" && (
                     <>
-                      <Button
-                        size="sm"
-                        onClick={() => handleMarkDelivered(order)}
-                      >
+                      <Button size="sm" variant="outline" onClick={() => setDispatchId(order.id)}>
+                        <Truck className="h-4 w-4 mr-1" />
+                        Send replacement
+                      </Button>
+                      <Button size="sm" variant="ghost" onClick={() => handleMarkDelivered(order)}>
                         <CheckCircle className="h-4 w-4 mr-1" />
                         Mark Delivered
                       </Button>
@@ -693,6 +691,9 @@ const SellerOrders: React.FC = () => {
                     </>
                   )}
                 </div>
+                {['accepted', 'processing', 'shipped', 'delivered'].includes(order.status) && (
+                  <DeliveriesPanel sellerOrderId={order.id} role="seller" />
+                )}
               </CardContent>
             </Card>
           ))}
@@ -732,6 +733,9 @@ const SellerOrders: React.FC = () => {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <DispatchDialog sellerOrderId={dispatchId} onClose={() => setDispatchId(null)}
+        onDone={() => { setDispatchId(null); fetchSellerOrders(); }} />
 
       {/* Ship Dialog */}
       <Dialog open={showFulfillDialog} onOpenChange={setShowFulfillDialog}>
