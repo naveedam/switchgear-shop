@@ -117,6 +117,7 @@ export const useProjectService = () => {
       .from('project_bom_items')
       .select('*')
       .eq('project_id', projectId)
+      .order('line_no' as never, { ascending: true, nullsFirst: false })
       .order('created_at');
     return (data || []) as unknown as ProjectBomItem[];
   }, []);
@@ -306,17 +307,25 @@ export const useProjectService = () => {
       if (bomError) throw bomError;
 
       // Create BOM items
-      const bomItemsData = bomItems.map((item, idx) => ({
-        bom_id: bom.id,
-        line_number: idx + 1,
-        description: `${item.component_type ? item.component_type + ' - ' : ''}${item.description}`,
-        quantity: item.quantity,
-        unit: 'Nos',
-        preferred_brand: item.brand || null,
-        rating_specs: [item.rated_current, item.rated_voltage, item.poles, item.breaking_capacity, item.power_rating]
-          .filter(Boolean).join(', ') || null,
-        match_status: 'unmatched',
-      }));
+      // BOQ editor fields (section, unit, specification, catalogue link) win over the drawing reader's.
+      type BoqExtras = { section?: string | null; unit?: string | null; specification?: string | null; product_id?: string | null; line_no?: number | null };
+      const ordered = [...bomItems].sort((a, b) =>
+        ((a as BoqExtras).line_no ?? 1e9) - ((b as BoqExtras).line_no ?? 1e9));
+      const bomItemsData = ordered.map((item, idx) => {
+        const x = item as typeof item & BoqExtras;
+        return {
+          bom_id: bom.id,
+          line_number: idx + 1,
+          description: `${x.section ? x.section + ' — ' : ''}${item.component_type && !x.section ? item.component_type + ' - ' : ''}${item.description}`,
+          quantity: item.quantity,
+          unit: x.unit || 'Nos',
+          preferred_brand: item.brand || null,
+          rating_specs: x.specification || [item.rated_current, item.rated_voltage, item.poles, item.breaking_capacity, item.power_rating]
+            .filter(Boolean).join(', ') || null,
+          match_status: x.product_id ? 'matched' : 'unmatched',
+        };
+      });
+      const productIds = ordered.map((item) => (item as typeof item & BoqExtras).product_id ?? null);
 
       const { error: bomItemsError } = await supabase.from('bom_items').insert(bomItemsData);
       if (bomItemsError) throw bomItemsError;
@@ -348,6 +357,7 @@ export const useProjectService = () => {
         unit: item.unit,
         preferred_brand: item.preferred_brand,
         rating_specs: item.rating_specs,
+        matched_product_id: productIds[idx],
       }));
 
       const { error: rfqItemsError } = await supabase.from('rfq_items').insert(rfqItems);

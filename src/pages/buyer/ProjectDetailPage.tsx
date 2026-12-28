@@ -18,6 +18,7 @@ import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger,
 } from '@/components/ui/dialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import BoqEditor, { type BoqLine } from '@/components/buyer/BoqEditor';
 import { useAuth } from '@/contexts/AuthContext';
 import { useProjectService } from '@/hooks/useProjectService';
 import { Project, ProjectDocument, ProjectBomItem } from '@/types/project';
@@ -566,6 +567,23 @@ const ProjectDetailPage = () => {
               </div>
             )}
 
+            <Tabs defaultValue="boq">
+              <TabsList className="mb-3">
+                <TabsTrigger value="boq">BOQ</TabsTrigger>
+                <TabsTrigger value="review">Drawing review (electrical)</TabsTrigger>
+              </TabsList>
+              <TabsContent value="boq">
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Bill of quantities</CardTitle>
+                    <CardDescription>Edit lines, sections and units, import or export Excel, and link lines to catalogue products. This is what goes out on the RFQ.</CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <BoqEditor projectId={projectId!} projectName={project?.name} lines={bomItems as unknown as BoqLine[]} onChanged={loadData} />
+                  </CardContent>
+                </Card>
+              </TabsContent>
+              <TabsContent value="review">
             <Card>
               <CardHeader className="flex flex-row items-center justify-between">
                 <div>
@@ -817,6 +835,8 @@ const ProjectDetailPage = () => {
                 )}
               </CardContent>
             </Card>
+              </TabsContent>
+            </Tabs>
           </TabsContent>
 
           {/* RFQ Tab */}

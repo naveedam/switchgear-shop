@@ -139,6 +139,14 @@ export interface ValidationResult {
 }
 
 export function validateBomItem(item: ProjectBomItem): ValidationResult {
+  // Lines the buyer typed, imported from Excel, linked to a catalogue product or
+  // described with their own specification are the buyer's word: the drawing
+  // reader's electrical checks don't apply to them.
+  const extra = item as ProjectBomItem & { source?: string | null; product_id?: string | null; specification?: string | null };
+  if (extra.source === 'excel' || extra.source === 'manual' || extra.product_id || (extra.specification ?? '').trim()) {
+    return { status: 'complete', missingFields: [] };
+  }
+
   const rule = getValidationRule(item.component_type);
 
   // No rule found — can't validate, mark as needs_review if missing category
