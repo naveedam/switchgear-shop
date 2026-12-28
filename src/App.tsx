@@ -4,6 +4,7 @@ import MainLayout from './components/layout/MainLayout';
 import Index from './pages/Index';
 import NotFound from './pages/NotFound';
 const AdminDashboard = lazy(() => import('./pages/AdminDashboard'));
+const PurchaseOrdersPage = lazy(() => import('./pages/workspace/PurchaseOrdersPage'));
 const CommunityPage = lazy(() => import('./pages/community/CommunityPage'));
 const CommunitiesManagePage = lazy(() => import('./pages/workspace/CommunitiesManagePage'));
 const AdminOrganisations = lazy(() => import('./pages/admin/AdminOrganisations'));
@@ -148,6 +149,7 @@ function App() {
             <Route path="onboarding" element={<ProtectedRoute><OnboardingPage /></ProtectedRoute>} />
             <Route path="workspace" element={<ProtectedRoute><WorkspacePage /></ProtectedRoute>} />
             <Route path="workspace/sites" element={<ProtectedRoute><SitesPage /></ProtectedRoute>} />
+            <Route path="workspace/purchase-orders" element={<ProtectedRoute><PurchaseOrdersPage /></ProtectedRoute>} />
             <Route path="workspace/communities" element={<ProtectedRoute><CommunitiesManagePage /></ProtectedRoute>} />
             <Route path="communities/:slug" element={<CommunityPage />} />
             <Route path="account/team" element={

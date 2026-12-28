@@ -97,10 +97,9 @@ const RfqDetailPage = () => {
 
   const handleCreateOrder = async () => {
     if (!user?.id || !rfqId || selections.length === 0) return;
-    const orderId = await acceptQuoteItems(rfqId, user.id, selections);
-    if (orderId) {
-      navigate(`/orders`);
-    }
+    const res = await acceptQuoteItems(rfqId, user.id, selections);
+    if (res?.orderId) navigate('/orders');
+    else if (res) navigate(`/workspace/purchase-orders?po=${res.poId}`);
   };
 
   const totalSelected = selections.reduce((sum, s) => sum + s.price, 0);

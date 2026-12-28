@@ -406,34 +406,36 @@
    const acceptQuoteItems = async (
      rfqId: string,
      buyerId: string,
-     selections: { quoteItemId: string; quoteId: string; sellerId: string }[]
-   ): Promise<string | null> => {
+     selections: { quoteItemId: string; quoteId: string; sellerId: string }[],
+     notes?: string
+   ): Promise<{ orderId: string | null; poId: string; poNumber: string; status: string } | null> => {
      setIsLoading(true);
      try {
-       // Prices, ownership and quote validity are checked in the database.
+       // Raises a purchase order. Prices, ownership, quote validity and the
+       // company's approval limit are all checked in the database.
        const quoteItemIds = selections.map(s => s.quoteItemId);
-       const { data: orderId, error: rpcError } = await supabase.rpc('accept_quote_items', {
-         p_rfq_id: rfqId,
-         p_quote_item_ids: quoteItemIds,
-       });
-       if (rpcError || !orderId) throw rpcError ?? new Error('No order created');
-       const order = { id: orderId as string };
+       const { data, error: rpcError } = await (supabase.rpc as unknown as (
+         fn: string, args: Record<string, unknown>) => Promise<{ data: { po_id: string; po_number: string; status: string; order_id: string | null } | null; error: { message?: string } | null }>)(
+         'raise_po', { p_rfq_id: rfqId, p_quote_item_ids: quoteItemIds, p_notes: notes ?? null });
+       if (rpcError || !data) throw rpcError ?? new Error('No purchase order created');
 
-       // Log audit
        await supabase.from('rfq_audit_log').insert({
          rfq_id: rfqId,
-         order_id: order.id,
-         action: 'order_created',
+         order_id: data.order_id,
+         action: data.order_id ? 'order_created' : 'po_awaiting_approval',
          actor_id: buyerId,
          actor_type: 'buyer',
          details: {
+           poNumber: data.po_number,
            itemCount: quoteItemIds.length,
            sellerCount: new Set(selections.map(s => s.sellerId)).size,
          },
        });
 
-       toast({ title: 'Success', description: 'Order created successfully' });
-       return order.id;
+       toast(data.order_id
+         ? { title: `${data.po_number} issued`, description: 'Your order has been placed with the suppliers.' }
+         : { title: `${data.po_number} sent for approval`, description: 'It’s above your company’s approval limit. An approver has to confirm it.' });
+       return { orderId: data.order_id, poId: data.po_id, poNumber: data.po_number, status: data.status };
      } catch (error) {
        toast({
          title: 'Error',
