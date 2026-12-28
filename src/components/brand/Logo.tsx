@@ -1,5 +1,6 @@
 import React from 'react';
 import { cn } from '@/lib/utils';
+import { isParentHost, PARENT_BRAND } from '@/config/brand';
 
 /** The mark: a miniature circuit breaker, handle switched ON. */
 export const LogoMark: React.FC<{ className?: string; inverted?: boolean }> = ({ className, inverted }) => (
@@ -14,7 +15,11 @@ export const LogoMark: React.FC<{ className?: string; inverted?: boolean }> = ({
 );
 
 /** Mark + wordmark. `inverted` for dark backgrounds (footer). */
-const Logo: React.FC<{ className?: string; inverted?: boolean }> = ({ className, inverted }) => (
+const Logo: React.FC<{ className?: string; inverted?: boolean }> = ({ className, inverted }) => isParentHost() ? (
+  <span className={cn('inline-flex items-center gap-2', className)}>
+    <span className="font-display text-xl font-bold tracking-tight leading-none">{PARENT_BRAND.name}</span>
+  </span>
+) : (
   <span className={cn('inline-flex items-center gap-2', className)}>
     <LogoMark inverted={inverted} />
     <span className="font-display text-xl font-bold tracking-tight leading-none">

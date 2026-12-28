@@ -2,9 +2,18 @@
 import { Navigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import Home from './Home';
+import { lazy, Suspense } from 'react';
+import { isParentHost } from '@/config/brand';
+
+const PlatformHome = lazy(() => import('./platform/PlatformHome'));
 
 const Index = () => {
   const { user, isAuthenticated, isLoading } = useAuth();
+
+  // On a parent-brand domain the home page is the platform home.
+  if (isParentHost()) {
+    return <Suspense fallback={null}><PlatformHome /></Suspense>;
+  }
   
   console.log('Index page render:', { 
     isLoading, 

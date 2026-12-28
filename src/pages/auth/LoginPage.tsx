@@ -1,12 +1,16 @@
 
 import React, { useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import LoginForm from '@/components/auth/LoginForm';
 import { useAuth } from '@/contexts/AuthContext';
 
 const LoginPage: React.FC = () => {
   const navigate = useNavigate();
+  const location = useLocation();
+  const nextParam = new URLSearchParams(location.search).get('next');
+  // Only same-site paths, never another origin.
+  const next = nextParam && nextParam.startsWith('/') && !nextParam.startsWith('//') ? nextParam : null;
   const { user, isAuthenticated, isLoading } = useAuth();
   
   // If user is already authenticated, redirect to appropriate dashboard
@@ -14,7 +18,7 @@ const LoginPage: React.FC = () => {
     console.log("LoginPage useEffect - isAuthenticated:", isAuthenticated, "user:", user, "isLoading:", isLoading);
     
     if (!isLoading && isAuthenticated && user) {
-      console.log("User authenticated, redirecting based on role:", user.role);
+      if (next) { navigate(next, { replace: true }); return; }
       switch(user.role) {
         case 'admin':
           console.log("Redirecting to admin dashboard");
@@ -29,7 +33,7 @@ const LoginPage: React.FC = () => {
           navigate('/', { replace: true });
       }
     }
-  }, [user, isAuthenticated, isLoading, navigate]);
+  }, [user, isAuthenticated, isLoading, navigate, next]);
   
   // Show loading while checking auth state
   if (isLoading) {

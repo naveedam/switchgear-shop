@@ -29,6 +29,7 @@ const Footer: React.FC = () => {
                 { to: '/', label: 'Home' },
                 { to: '/products', label: 'Products' },
                 { to: '/categories', label: 'Categories' },
+                { to: '/platform', label: 'All trades' },
                 { to: '/sellers', label: 'Sellers' },
                 { to: '/contact', label: 'Contact Us' },
               ].map((link) => (

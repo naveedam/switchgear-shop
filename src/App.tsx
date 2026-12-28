@@ -4,6 +4,10 @@ import MainLayout from './components/layout/MainLayout';
 import Index from './pages/Index';
 import NotFound from './pages/NotFound';
 const AdminDashboard = lazy(() => import('./pages/AdminDashboard'));
+const PlatformHome = lazy(() => import('./pages/platform/PlatformHome'));
+const VerticalPage = lazy(() => import('./pages/platform/VerticalPage'));
+const TeamPage = lazy(() => import('./pages/account/TeamPage'));
+const InvitePage = lazy(() => import('./pages/account/InvitePage'));
 const AdminProducts = lazy(() => import('./pages/admin/AdminProducts'));
 const AdminCategories = lazy(() => import('./pages/admin/AdminCategories'));
 const AdminSubcategories = lazy(() => import('./pages/admin/AdminSubcategories'));
@@ -127,6 +131,15 @@ function App() {
           {/* Public routes */}
           <Route path="/" element={<MainLayout><Suspense fallback={<PageLoader />}><Outlet /></Suspense></MainLayout>}>
             <Route index element={<Index />} />
+            <Route path="platform" element={<PlatformHome />} />
+            <Route path="platform/facilities" element={<VerticalPage code="facilities" />} />
+            <Route path="platform/:verticalCode" element={<VerticalPage />} />
+            <Route path="invite/:token" element={<InvitePage />} />
+            <Route path="account/team" element={
+              <ProtectedRoute>
+                <TeamPage />
+              </ProtectedRoute>
+            } />
             <Route path="sellers" element={<SellersPage />} />
             <Route path="contact" element={<ContactPage />} />
             <Route path="services" element={<ServicesPage />} />
