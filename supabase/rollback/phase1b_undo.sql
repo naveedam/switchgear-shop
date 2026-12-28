@@ -1,0 +1,33 @@
+-- Phase 1b UNDO — removes only what Phase 1b added. companies, projects and
+-- all existing data stay exactly as they are.
+BEGIN;
+DROP TRIGGER IF EXISTS trg_companies_to_organisations ON public.companies;
+DROP TRIGGER IF EXISTS trg_projects_set_organisation ON public.projects;
+DROP POLICY IF EXISTS "org members view projects" ON public.projects;
+DROP POLICY IF EXISTS "org members edit projects" ON public.projects;
+ALTER TABLE public.projects DROP COLUMN IF EXISTS organisation_id;
+DROP TABLE IF EXISTS public.supplier_bank_accounts;
+DROP TABLE IF EXISTS public.org_audit_log;
+DROP TABLE IF EXISTS public.organisation_invitations;
+DROP TABLE IF EXISTS public.scope_grants;
+DROP TABLE IF EXISTS public.organisation_members;
+DROP TABLE IF EXISTS public.role_permissions;
+DROP TABLE IF EXISTS public.roles;
+DROP TABLE IF EXISTS public.permissions;
+DROP TABLE IF EXISTS public.organisations;
+DROP FUNCTION IF EXISTS public.projects_set_organisation();
+DROP FUNCTION IF EXISTS public.companies_to_organisations();
+DROP FUNCTION IF EXISTS public.org_type_for_company(text, boolean);
+DROP FUNCTION IF EXISTS public.set_member_scopes(uuid, text, uuid[]);
+DROP FUNCTION IF EXISTS public.remove_member(uuid);
+DROP FUNCTION IF EXISTS public.change_member_role(uuid, text);
+DROP FUNCTION IF EXISTS public.owner_count(uuid);
+DROP FUNCTION IF EXISTS public.accept_invitation(uuid);
+DROP FUNCTION IF EXISTS public.invite_member(uuid, text, text, jsonb);
+DROP FUNCTION IF EXISTS public.check_role_for_org(uuid, text);
+DROP FUNCTION IF EXISTS public.org_log(uuid, text, text, jsonb);
+DROP FUNCTION IF EXISTS public.my_organisations();
+DROP FUNCTION IF EXISTS public.has_scope(uuid, text, uuid);
+DROP FUNCTION IF EXISTS public.is_org_member(uuid);
+DROP FUNCTION IF EXISTS public.has_permission(uuid, text);
+COMMIT;
