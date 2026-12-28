@@ -86,6 +86,11 @@ const menuItems = [
     icon: Network,
   },
   {
+    name: 'New product requests',
+    href: '/admin/product-submissions',
+    icon: Package,
+  },
+  {
     name: 'Categories',
     href: '/admin/categories',
     icon: FileText,

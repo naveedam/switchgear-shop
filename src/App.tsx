@@ -4,6 +4,9 @@ import MainLayout from './components/layout/MainLayout';
 import Index from './pages/Index';
 import NotFound from './pages/NotFound';
 const AdminDashboard = lazy(() => import('./pages/AdminDashboard'));
+const SellerOffers = lazy(() => import('./pages/seller/SellerOffers'));
+const SellerNewProduct = lazy(() => import('./pages/seller/SellerNewProduct'));
+const AdminProductSubmissions = lazy(() => import('./pages/admin/AdminProductSubmissions'));
 const OnboardingPage = lazy(() => import('./pages/workspace/OnboardingPage'));
 const WorkspacePage = lazy(() => import('./pages/workspace/WorkspacePage'));
 const SitesPage = lazy(() => import('./pages/workspace/SitesPage'));
@@ -246,6 +249,7 @@ function App() {
             <Route path="products" element={<AdminProducts />} />
             <Route path="products/:id" element={<EditProduct />} />
             <Route path="taxonomy" element={<AdminTaxonomy />} />
+            <Route path="product-submissions" element={<AdminProductSubmissions />} />
             <Route path="categories" element={<AdminCategories />} />
             <Route path="categories/:id" element={<EditCategory />} />
             <Route path="subcategories" element={<AdminSubcategories />} />
@@ -285,6 +289,8 @@ function App() {
           >
             <Route index element={<SellerDashboard />} />
             <Route path="products" element={<SellerProducts />} />
+            <Route path="offers" element={<SellerOffers />} />
+            <Route path="products/new-item" element={<SellerNewProduct />} />
             <Route path="inventory" element={<SellerInventory />} />
             <Route path="orders" element={<SellerOrders />} />
             <Route path="invoices" element={<SellerInvoices />} />

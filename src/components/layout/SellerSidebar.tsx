@@ -12,7 +12,8 @@ import {
   BarChart, 
   Settings, 
   HelpCircle,
-  BadgePercent
+  BadgePercent,
+  Tags
 } from 'lucide-react';
 
 const menuItems = [
@@ -31,6 +32,11 @@ const menuItems = [
     name: 'My Products',
     href: '/seller/products',
     icon: Package,
+  },
+  {
+    name: 'Catalogue & prices',
+    href: '/seller/offers',
+    icon: Tags,
   },
   {
     name: 'Pricing & Trust',
