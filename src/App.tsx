@@ -4,6 +4,9 @@ import MainLayout from './components/layout/MainLayout';
 import Index from './pages/Index';
 import NotFound from './pages/NotFound';
 const AdminDashboard = lazy(() => import('./pages/AdminDashboard'));
+const OnboardingPage = lazy(() => import('./pages/workspace/OnboardingPage'));
+const WorkspacePage = lazy(() => import('./pages/workspace/WorkspacePage'));
+const SitesPage = lazy(() => import('./pages/workspace/SitesPage'));
 const AdminTaxonomy = lazy(() => import('./pages/admin/AdminTaxonomy'));
 const PlatformHome = lazy(() => import('./pages/platform/PlatformHome'));
 const VerticalPage = lazy(() => import('./pages/platform/VerticalPage'));
@@ -136,6 +139,9 @@ function App() {
             <Route path="platform/facilities" element={<VerticalPage code="facilities" />} />
             <Route path="platform/:verticalCode" element={<VerticalPage />} />
             <Route path="invite/:token" element={<InvitePage />} />
+            <Route path="onboarding" element={<ProtectedRoute><OnboardingPage /></ProtectedRoute>} />
+            <Route path="workspace" element={<ProtectedRoute><WorkspacePage /></ProtectedRoute>} />
+            <Route path="workspace/sites" element={<ProtectedRoute><SitesPage /></ProtectedRoute>} />
             <Route path="account/team" element={
               <ProtectedRoute>
                 <TeamPage />

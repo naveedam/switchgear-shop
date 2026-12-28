@@ -29,8 +29,7 @@ const LoginPage: React.FC = () => {
           navigate('/seller', { replace: true });
           break;
         default:
-          console.log("Redirecting to home page");
-          navigate('/', { replace: true });
+          navigate('/workspace', { replace: true });
       }
     }
   }, [user, isAuthenticated, isLoading, navigate, next]);

@@ -13,6 +13,8 @@ const RegisterPage: React.FC = () => {
   // If already authenticated, redirect user
   useEffect(() => {
     if (!isLoading && isAuthenticated && user) {
+      const next = searchParams.get('next');
+      if (next && next.startsWith('/') && !next.startsWith('//')) { navigate(next, { replace: true }); return; }
       // Redirect based on role
       switch(user.role) {
         case 'admin':
@@ -22,10 +24,11 @@ const RegisterPage: React.FC = () => {
           navigate('/seller', { replace: true });
           break;
         default:
-          navigate('/', { replace: true });
+          // New buyers set up their company first.
+          navigate('/onboarding', { replace: true });
       }
     }
-  }, [user, isAuthenticated, isLoading, navigate]);
+  }, [user, isAuthenticated, isLoading, navigate, searchParams]);
 
   // Prefill registration type from query, pass as prop to RegisterForm if supported
   const roleQuery = searchParams.get('role');
