@@ -142,7 +142,11 @@ export function validateBomItem(item: ProjectBomItem): ValidationResult {
   // Lines the buyer typed, imported from Excel, linked to a catalogue product or
   // described with their own specification are the buyer's word: the drawing
   // reader's electrical checks don't apply to them.
-  const extra = item as ProjectBomItem & { source?: string | null; product_id?: string | null; specification?: string | null };
+  const extra = item as ProjectBomItem & { source?: string | null; product_id?: string | null; specification?: string | null; trade?: string | null; basis?: string | null };
+  // Architectural take-off: estimated quantities are a warning (not a block) until the buyer edits them.
+  if (extra.trade === 'architectural') {
+    return extra.basis === 'estimated' ? { status: 'missing_fields', missingFields: ['quantity'] } : { status: 'complete', missingFields: [] };
+  }
   if (extra.source === 'excel' || extra.source === 'manual' || extra.product_id || (extra.specification ?? '').trim()) {
     return { status: 'complete', missingFields: [] };
   }

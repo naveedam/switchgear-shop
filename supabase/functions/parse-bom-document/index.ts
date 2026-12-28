@@ -1,4 +1,5 @@
 import { generateFromFile } from "../_shared/ai.ts";
+import { takeoffFromDxf, takeoffToText } from "../_shared/takeoff.ts";
 import { dxfToBomText, isBinaryDxf, summariseDxf } from "../_shared/dxf.ts";
 import { aiConfigured, chatCompletion } from "../_shared/ai.ts";
 import { adminClient, clientIp, errorResponse, HttpError, optionalUser, rateLimit, requireUser } from "../_shared/guard.ts";
@@ -354,7 +355,8 @@ serve(async (req) => {
   }
 
   try {
-    const { documentId, projectId, rawText, fromFile } = await req.json();
+    const { documentId, projectId, rawText, fromFile, trade: tradeIn, drawingUnit } = await req.json();
+    const trade: "electrical" | "architectural" = tradeIn === "architectural" ? "architectural" : "electrical";
     const json = (body: unknown, status = 200) =>
       new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
@@ -363,8 +365,19 @@ serve(async (req) => {
     }
 
     // The project must belong to the caller (admins may act on any project).
-    const { data: project } = await supabase.from("projects").select("id, buyer_id").eq("id", projectId).maybeSingle();
-    if (!project || (project.buyer_id !== caller.user.id && caller.role !== "admin")) {
+    const { data: project } = await supabase.from("projects").select("id, buyer_id, organisation_id").eq("id", projectId).maybeSingle();
+    let allowed = !!project && (project.buyer_id === caller.user.id || caller.role === "admin");
+    if (project && !allowed && project.organisation_id) {
+      // team members whose role includes boq.manage
+      const { data: m } = await supabase.from("organisation_members").select("role_code")
+        .eq("organisation_id", project.organisation_id).eq("user_id", caller.user.id).eq("status", "active").maybeSingle();
+      if (m) {
+        const { data: rp } = await supabase.from("role_permissions").select("permission_code")
+          .eq("role_code", m.role_code).eq("permission_code", "boq.manage").maybeSingle();
+        allowed = !!rp;
+      }
+    }
+    if (!project || !allowed) {
       return json({ error: "Project not found", error_code: "NOT_FOUND" }, 404);
     }
 
@@ -387,6 +400,40 @@ serve(async (req) => {
       if (bytes.length > MAX_FILE_BYTES) {
         return json({ success: false, items_found: 0, error_code: "FILE_TOO_LARGE",
           message: "File is over 15 MB. Export only the relevant drawing sheets, or reduce image resolution." });
+      }
+
+      if (trade === "architectural") {
+        if (mime === "image/vnd.dxf" && isBinaryDxf(bytes)) {
+          return json({ success: false, items_found: 0, error_code: "UNSUPPORTED_FILE",
+            message: "Binary DXF isn't supported. Save as ASCII DXF, or export the drawing to PDF." });
+        }
+        let lines: any[] = [];
+        if (mime === "image/vnd.dxf") {
+          const takeoff = takeoffFromDxf(new TextDecoder("utf-8").decode(bytes), drawingUnit);
+          const text = takeoffToText(takeoff);
+          await supabase.from("project_documents").update({ raw_extracted_text: text }).eq("id", documentId);
+          console.log(`[parse-bom] architectural DXF: ${takeoff.rooms.length} rooms, ${Object.keys(takeoff.blocks).length} block types, units ${takeoff.unit}/${takeoff.unitSource}`);
+          lines = await architecturalFromTakeoff(text);
+          method = "cad_takeoff";
+        } else {
+          lines = await architecturalFromFile(bytes, mime);
+          method = "ai_vision_architectural";
+        }
+        if (lines.length === 0) {
+          return json({ success: false, items_found: 0, error_code: "NO_ITEMS_FOUND",
+            message: lastDrawingError || "No quantities could be taken off this drawing. Check it's a plan with room outlines or schedules." });
+        }
+        const rows = toBoqRows(lines, projectId, documentId);
+        const { error: insErr } = await supabase.from("project_bom_items").insert(rows);
+        if (insErr) {
+          console.error("[parse-bom] insert (architectural):", insErr);
+          return json({ error: "Failed to save BOQ lines", error_code: "DB_INSERT_FAILED" }, 500);
+        }
+        await supabase.from("project_documents").update({ processing_status: "completed" }).eq("id", documentId);
+        await supabase.from("projects").update({ status: "bom_generated" }).eq("id", projectId);
+        const byBasis = (b: string) => rows.filter((r) => r.basis === b).length;
+        return json({ success: true, items_found: rows.length, method,
+          basis_summary: { schedule: byBasis("schedule"), counted: byBasis("counted"), measured: byBasis("measured"), estimated: byBasis("estimated") } });
       }
 
       if (mime === "image/vnd.dxf") {
@@ -774,4 +821,108 @@ async function downloadDocument(fileUrl: string): Promise<Uint8Array> {
   const { data, error } = await supabase.storage.from(m[1]).download(decodeURIComponent(m[2]));
   if (error || !data) throw new Error(`Could not download file: ${error?.message ?? "no data"}`);
   return new Uint8Array(await data.arrayBuffer());
+}
+
+
+// ============================================================
+// Architectural & interior drawings → BOQ (quantity take-off)
+// ============================================================
+const ARCH_GUIDE = `You are a quantity surveyor preparing a bill of quantities (BOQ) for interior finishing and fit-out from architectural drawings, for procurement in India.
+
+Produce BOQ lines for what a contractor buys: flooring and skirting, wall and floor tiles, dado, paint and putty, false ceiling, doors and frames, windows and ventilators, glass, door/window hardware, sanitaryware and CP fittings, kitchen sink, waterproofing, and light fittings / switch points if shown. Do NOT include cement, sand, aggregates, steel/TMT or RCC — they are out of scope.
+
+QUANTITY RULES
+- Prefer, in this order: (1) schedules and tables on the drawing (door/window schedule, finish schedule, fixture schedule) → basis "schedule"; (2) counts of placed symbols/blocks → basis "counted"; (3) areas/lengths measured from room outlines or stated dimensions → basis "measured"; (4) anything you had to assume (wall heights not given, openings not deducted, areas read off a picture) → basis "estimated".
+- Flooring = room area (m²). Skirting = room perimeter (rm) for rooms with skirting. Dado / wall tiles = perimeter × dado height (m²). Paint = perimeter × ceiling height (m²) for painted walls (exclude tiled dado portions); ceiling paint = room area. False ceiling = area of the rooms that have it.
+- Give net_quantity (as measured) and wastage_pct, and quantity = net_quantity × (1 + wastage_pct/100), rounded up sensibly. Typical wastage: tiles 7, skirting 5, paint 0, false ceiling 5, counted items 0.
+- Use the finish schedule to decide which material goes in which room. Name the rooms used in "notes" (e.g. "Living 25.20 + Bed 1 12.96 + Bed 2 11.88 m²").
+- Doors and windows: one line per schedule type with its size and specification; check the schedule count against block counts and say in notes if they differ.
+- Units: m², rm, Nos, Set, L, kg. Quantities are numbers, not text.
+- section = package: "Flooring & skirting", "Wall finishes", "Ceiling", "Doors", "Windows & ventilators", "Sanitary & CP", "Kitchen", "Electrical fittings".
+- If the drawing scale/units are unclear or areas come from a picture, mark those lines "estimated" and say why in notes.
+
+Return ONLY a JSON array. Each element:
+{"section": string, "description": string, "specification": string|null, "brand": string|null, "quantity": number, "unit": string,
+ "net_quantity": number|null, "wastage_pct": number|null, "basis": "schedule"|"counted"|"measured"|"estimated", "confidence": number (0-1), "notes": string|null}`;
+
+function parseJsonArray(content: string): any[] {
+  let parsed: unknown = null;
+  try { parsed = JSON.parse(content); } catch {
+    const m = content.match(/\[[\s\S]*\]/);
+    if (m) { try { parsed = JSON.parse(m[0]); } catch { parsed = null; } }
+  }
+  if (parsed && !Array.isArray(parsed) && typeof parsed === "object") {
+    const a = Object.values(parsed as Record<string, unknown>).find(Array.isArray);
+    if (a) parsed = a;
+  }
+  return Array.isArray(parsed) ? parsed : [];
+}
+
+async function architecturalFromTakeoff(takeoffText: string): Promise<any[]> {
+  lastDrawingError = "";
+  try {
+    const response = await chatCompletion({
+      messages: [
+        { role: "system", content: "You turn measured drawing take-offs into procurement BOQs. Reply with a JSON array only." },
+        { role: "user", content: `${ARCH_GUIDE}\n\nThe quantities below were MEASURED from the CAD file by software and are exact for the outlines found. Use them; do not re-estimate areas that are given.\n\n${takeoffText}` },
+      ],
+      temperature: 0.1,
+    });
+    if (!response.ok) { lastDrawingError = `The AI service returned an error (${response.status}).`; return []; }
+    const data = await response.json();
+    const out = parseJsonArray(data.choices?.[0]?.message?.content ?? "[]");
+    if (!out.length) lastDrawingError = "The AI couldn't turn the take-off into BOQ lines.";
+    return out;
+  } catch (e) {
+    lastDrawingError = `The AI service returned an error: ${String(e).slice(0, 160)}`;
+    return [];
+  }
+}
+
+async function architecturalFromFile(bytes: Uint8Array, mime: string): Promise<any[]> {
+  lastDrawingError = "";
+  try {
+    const content = await generateFromFile(bytes, mime,
+      `${ARCH_GUIDE}\n\nThis is a drawing (PDF or image). Read schedules and labelled dimensions/areas exactly. Count symbols carefully. Only mark a line "measured" if the area/length is written on the drawing or computed from written dimensions; otherwise "estimated".`,
+      { json: true });
+    const out = parseJsonArray(content);
+    if (!out.length) lastDrawingError = "No BOQ lines could be read from this drawing.";
+    return out;
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    lastDrawingError = /API key|API_KEY|PERMISSION_DENIED|401|403/i.test(msg)
+      ? "The AI service rejected the API key. Check the GEMINI_API_KEY secret in Supabase."
+      : /429|RESOURCE_EXHAUSTED|quota/i.test(msg) ? "The AI service's usage limit was reached. Try again in a few minutes."
+      : `The AI service returned an error: ${msg.slice(0, 160)}`;
+    return [];
+  }
+}
+
+const EXCLUDED = /\b(cement|sand|aggregate|tmt|rebar|reinforcement steel|ready[- ]?mix|rmc|concrete)\b/i;
+const UNIT_FIX: Record<string, string> = { sqm: "m²", "sq.m": "m²", "sq m": "m²", m2: "m²", "m^2": "m²", rmt: "rm", "r.m": "rm", rft: "rm", no: "Nos", nos: "Nos", "no.": "Nos", nr: "Nos", set: "Set", sets: "Set" };
+
+function toBoqRows(lines: any[], projectId: string, documentId: string) {
+  return lines
+    .filter((l) => l && typeof l.description === "string" && l.description.trim() && !EXCLUDED.test(l.description))
+    .map((l) => {
+      let basis = ["schedule", "counted", "measured", "estimated"].includes(l.basis) ? l.basis : "estimated";
+      let notes = l.notes ? String(l.notes) : "";
+      const net = Number(l.net_quantity);
+      const w = Math.min(Math.max(Number(l.wastage_pct) || 0, 0), 30);
+      let qty = Number(l.quantity);
+      if (Number.isFinite(net) && net > 0) qty = +(net * (1 + w / 100)).toFixed(2);    // recompute, don't trust arithmetic
+      if (!(qty > 0)) { qty = 1; basis = "estimated"; notes = `Quantity not found on the drawing — enter it. ${notes}`.trim(); }
+      const unitRaw = String(l.unit ?? "Nos").trim();
+      const unit = UNIT_FIX[unitRaw.toLowerCase()] ?? unitRaw;
+      if (unit === "Nos" || unit === "Set") qty = Math.ceil(qty);
+      const conf = Math.min(Math.max(Number(l.confidence) || (basis === "estimated" ? 0.5 : 0.85), 0), 1);
+      return {
+        project_id: projectId, source_document_id: documentId,
+        description: l.description.trim().slice(0, 300), section: (l.section ?? null) && String(l.section).slice(0, 80),
+        specification: l.specification ? String(l.specification).slice(0, 300) : null, brand: l.brand ?? null,
+        quantity: qty, unit, net_quantity: Number.isFinite(net) && net > 0 ? net : null, wastage_pct: w || null,
+        basis, trade: "architectural", notes: notes ? notes.slice(0, 500) : null,
+        confidence_score: conf, validation_status: basis === "estimated" ? "missing_fields" : "complete", source: "drawing",
+      };
+    });
 }

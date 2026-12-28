@@ -15,7 +15,16 @@ export interface BoqLine {
   specification: string | null; brand: string | null; quantity: number; unit: string | null; notes: string | null;
   product_id: string | null; component_type?: string | null; rated_current?: string | null; rated_voltage?: string | null;
   poles?: string | null; breaking_capacity?: string | null; source?: string | null;
+  basis?: string | null; net_quantity?: number | null; wastage_pct?: number | null; trade?: string | null;
 }
+
+const BASIS: Record<string, { label: string; cls: string; tip: string }> = {
+  schedule: { label: 'Schedule', cls: 'bg-verified/10 text-verified', tip: 'Read from a schedule on the drawing' },
+  counted: { label: 'Counted', cls: 'bg-verified/10 text-verified', tip: 'Counted from symbols on the drawing' },
+  measured: { label: 'Measured', cls: 'bg-primary/10 text-primary', tip: 'Measured from room outlines or written dimensions' },
+  estimated: { label: 'Check qty', cls: 'bg-signal/20 text-foreground', tip: 'Estimated — check and edit the quantity' },
+  confirmed: { label: 'Checked', cls: 'bg-secondary text-muted-foreground', tip: 'Estimated, then checked by you' },
+};
 interface Hit { id: string; name: string; brand: string | null; model_number: string | null; category: string | null; price: number; offers: number }
 
 const UNITS = ['Nos', 'Set', 'Lot', 'm', 'rm', 'm²', 'm³', 'sq ft', 'kg', 'L', 'Box', 'Roll', 'Sheet', 'Pair', 'Coil'];
@@ -248,7 +257,14 @@ const BoqEditor: React.FC<{ projectId: string; lines: BoqLine[]; onChanged: () =
                     <td className="p-1"><Input className={cell} list="boq-sections" value={val(l, 'section') ?? ''} aria-label="Section"
                       onChange={(e) => edit(l.id, { section: e.target.value || null })} onBlur={() => save(l, ['section'])} /></td>
                     <td className="p-1"><Input className={cell} value={val(l, 'description') ?? ''} aria-label="Description"
-                      onChange={(e) => edit(l.id, { description: e.target.value })} onBlur={() => save(l, ['description'])} /></td>
+                      onChange={(e) => edit(l.id, { description: e.target.value })} onBlur={() => save(l, ['description'])} />
+                      {(l.basis || l.notes) && (
+                        <p className="mt-0.5 flex flex-wrap items-center gap-1.5 px-1.5 text-[11px] text-muted-foreground">
+                          {l.basis && BASIS[l.basis] && <span title={BASIS[l.basis].tip} className={`rounded px-1.5 py-0.5 font-medium ${BASIS[l.basis].cls}`}>{BASIS[l.basis].label}</span>}
+                          {l.net_quantity != null && l.wastage_pct ? <span>{Number(l.net_quantity)} {l.unit} + {Number(l.wastage_pct)}% wastage</span> : null}
+                          {l.notes && <span className="line-clamp-1" title={l.notes}>{l.notes}</span>}
+                        </p>
+                      )}</td>
                     <td className="p-1"><Input className={cell} aria-label="Specification"
                       value={val(l, 'specification') ?? ''} placeholder={[l.rated_current, l.rated_voltage, l.poles, l.breaking_capacity].filter(Boolean).join(', ')}
                       onChange={(e) => edit(l.id, { specification: e.target.value || null })} onBlur={() => save(l, ['specification'])} /></td>

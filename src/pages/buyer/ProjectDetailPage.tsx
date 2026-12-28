@@ -147,11 +147,14 @@ const ProjectDetailPage = () => {
   };
 
   /** Drawing / photo / DXF → read by the vision model on the server. */
+  const [drawingTrade, setDrawingTrade] = useState<'electrical' | 'architectural'>('electrical');
+  const [drawingUnit, setDrawingUnit] = useState<string>('auto');
+
   const runDesignParse = async (doc: ProjectDocument) => {
     if (!projectId) return;
     setPipelineStatus('reading');
     setDocuments(prev => prev.map(d => d.id === doc.id ? { ...d, processing_status: 'processing' } : d));
-    const result = await parseDesignFile(projectId, doc.id);
+    const result = await parseDesignFile(projectId, doc.id, drawingTrade, drawingUnit === 'auto' ? undefined : drawingUnit);
     if (result.success) {
       setDocuments(prev => prev.map(d => d.id === doc.id ? { ...d, processing_status: 'completed' } : d));
       await afterParsed(result.items_found, doc.filename);
@@ -388,11 +391,37 @@ const ProjectDetailPage = () => {
                   <Upload className="h-5 w-5" /> Upload Documents
                 </CardTitle>
                 <CardDescription>
-                  Upload a single-line diagram, panel drawing or schematic (PDF, JPG/PNG or DXF), an Excel BOM, or paste text.
-                  AI reads the components, ratings and quantities into a BOM you can review and send for quotes.
+                  Upload a drawing (PDF, JPG/PNG or DXF), an Excel BOQ, or paste text. Choose what kind of drawing it is:
+                  electrical drawings are read component by component; architectural and interior drawings are measured
+                  (room areas, perimeters, door/window/fixture counts, schedules) into a BOQ you can review and send for quotes.
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
+                <fieldset className="flex flex-wrap items-end gap-4">
+                  <legend className="sr-only">Drawing type</legend>
+                  <div role="radiogroup" aria-label="Drawing type" className="inline-flex rounded-md border p-0.5">
+                    {([['electrical', 'Electrical (SLD, panel)'], ['architectural', 'Architectural & interiors']] as const).map(([k, l]) => (
+                      <button key={k} type="button" role="radio" aria-checked={drawingTrade === k} onClick={() => setDrawingTrade(k)}
+                        className={`rounded px-3 py-1.5 text-sm ${drawingTrade === k ? 'bg-primary text-primary-foreground' : 'hover:bg-secondary'}`}>{l}</button>
+                    ))}
+                  </div>
+                  {drawingTrade === 'architectural' && (
+                    <label className="flex items-center gap-2 text-sm">
+                      <span className="text-muted-foreground">DXF drawn in</span>
+                      <select className="h-9 rounded-md border bg-background px-2 text-sm" value={drawingUnit} onChange={(e) => setDrawingUnit(e.target.value)}>
+                        <option value="auto">auto-detect</option><option value="mm">mm</option><option value="cm">cm</option>
+                        <option value="m">m</option><option value="inch">inches</option><option value="foot">feet</option>
+                      </select>
+                    </label>
+                  )}
+                </fieldset>
+                {drawingTrade === 'architectural' && (
+                  <p className="text-xs text-muted-foreground">
+                    Best results: a DXF with rooms drawn as closed outlines (with room names inside) and the door/window and finish
+                    schedules on the sheet. From a PDF or photo, only schedules and written dimensions are reliable; other quantities
+                    are marked “estimated” for you to check.
+                  </p>
+                )}
                 <div className="flex gap-3 flex-wrap">
                   <Button variant="outline" onClick={() => document.getElementById('doc-upload')?.click()}>
                     <Upload className="h-4 w-4 mr-2" /> Upload drawing or BOM

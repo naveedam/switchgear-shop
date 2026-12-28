@@ -237,12 +237,14 @@ export const useProjectService = () => {
   // Read a design file (drawing PDF, photo, DXF) server-side with the vision model
   const parseDesignFile = async (
     projectId: string,
-    documentId: string
+    documentId: string,
+    trade: 'electrical' | 'architectural' = 'electrical',
+    drawingUnit?: string
   ): Promise<{ success: boolean; items_found: number; message?: string }> => {
     setIsLoading(true);
     try {
       const { data, error } = await supabase.functions.invoke('parse-bom-document', {
-        body: { documentId, projectId, fromFile: true },
+        body: { documentId, projectId, fromFile: true, trade, drawingUnit },
       });
       if (error) {
         // Surface the server's own message instead of "non-2xx status code".
