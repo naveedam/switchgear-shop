@@ -16,7 +16,8 @@ import {
   Tags,
   Boxes,
   Undo2,
-  Wrench
+  Wrench,
+  Users
 } from 'lucide-react';
 
 const menuItems = [
@@ -51,6 +52,11 @@ const menuItems = [
     href: '/seller/pricing',
     icon: BadgePercent,
     badge: 'New',
+  },
+  {
+    name: 'Group deals',
+    href: '/seller/group-deals',
+    icon: Users,
   },
   {
     name: 'Orders',

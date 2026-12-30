@@ -10,6 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useAuth } from '@/contexts/AuthContext';
 import { usePageMeta } from '@/hooks/usePageMeta';
 import { db } from '@/hooks/useWorkspace';
+import { CommunityGroupDeals } from '@/components/community/GroupDeals';
 
 interface Community {
   id: string; name: string; description: string | null; city: string | null; join_mode: 'open' | 'code' | 'approval';
@@ -138,6 +139,7 @@ const CommunityPage: React.FC = () => {
           )}
         </Card>
       </div>
+      {com.my_status === 'active' && <div className="mt-10"><CommunityGroupDeals communityId={com.id} /></div>}
     </div>
   );
 };

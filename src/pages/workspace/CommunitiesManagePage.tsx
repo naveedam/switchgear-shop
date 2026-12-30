@@ -13,6 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useToast } from '@/hooks/use-toast';
 import { db, useWorkspace } from '@/hooks/useWorkspace';
+import { DealApprovals } from '@/components/community/GroupDeals';
 
 interface Community { id: string; slug: string; name: string; description: string | null; city: string | null; site_id: string | null; join_mode: string; join_code: string | null; status: string }
 interface Member { member_id: string; email: string; name: string; building: string | null; unit_label: string; phone: string | null; status: string; joined_at: string }
@@ -104,6 +105,8 @@ const CommunitiesManagePage: React.FC = () => {
           <Plus className="mr-1 h-4 w-4" />New community store
         </Button>
       </div>
+
+      {!!list.data?.length && <DealApprovals communityIds={list.data.map((c: { id: string }) => c.id)} />}
 
       {list.data?.length === 0 && <Card><CardContent className="py-10 text-center text-sm text-muted-foreground">No community stores yet.</CardContent></Card>}
 
