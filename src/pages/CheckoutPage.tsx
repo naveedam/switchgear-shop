@@ -130,7 +130,7 @@ const CheckoutPage: React.FC = () => {
       // The database prices, validates stock and splits the order by seller.
       // Only product IDs and quantities are sent from the browser.
       const { data, error: rpcErr } = await supabase.rpc("place_order", {
-        p_items: cart.map((item) => ({ product_id: item.productId, quantity: item.quantity })),
+        p_items: cart.map((item) => ({ product_id: item.productId, offer_id: item.offerId ?? null, quantity: item.quantity })),
         p_shipping: shipping,
         p_buyer: {
           email: buyerEmail,

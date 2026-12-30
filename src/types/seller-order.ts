@@ -69,6 +69,7 @@ export interface CartItemWithSeller {
   listPrice?: number;
   quantity: number;
   featuredImage: string;
+  offerId?: string | null;
   sellerId: string;
   sellerName: string;
 }

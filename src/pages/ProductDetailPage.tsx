@@ -9,6 +9,7 @@ import PriceTiers from '@/components/trust/PriceTiers';
 import { deliveryLabel } from '@/components/buyer/InstantQuotePanel';
 import { useCart } from '@/contexts/CartContext';
 import { usePageMeta } from '@/hooks/usePageMeta';
+import ProductOffers from '@/components/product/ProductOffers';
 
 // URLs look like /products/<name-slug>-<uuid>; older links are just /products/<uuid>
 const UUID_AT_END = /([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i;
@@ -189,6 +190,8 @@ const ProductDetailPage: React.FC = () => {
           )}
         </div>
       </div>
+
+      <ProductOffers productId={product.id} name={product.name} image={mainImage} />
 
       {/* Specifications */}
       {specRows.length > 0 && (

@@ -9,6 +9,8 @@ export interface CartItem {
   price: number;
   quantity: number;
   featuredImage: string;
+  /** Chosen seller offer; empty means the product's own listing. */
+  offerId?: string | null;
 }
 
 interface CartContextType {
@@ -59,6 +61,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
           .select(`
             id,
             product_id,
+            offer_id,
             quantity,
             products (
               id,
@@ -75,7 +78,8 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
             name: item.products.name,
             price: item.products.price,
             quantity: item.quantity,
-            featuredImage: item.products.Images || '/placeholder.svg'
+            featuredImage: item.products.Images || '/placeholder.svg',
+            offerId: item.offer_id ?? null,
           }));
           setCart(formattedCart);
         }
@@ -102,6 +106,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
           const cartItemsToInsert = updatedCart.map(item => ({
             cart_id: cartId,
             product_id: item.productId,
+            offer_id: item.offerId ?? null,
             quantity: item.quantity
           }));
           
@@ -117,8 +122,12 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     const updatedCart = (() => {
       const existing = cart.find(i => i.productId === item.productId);
       if (existing) {
+        // One line per product: choosing another seller switches the line to that seller.
         return cart.map(i =>
-          i.productId === item.productId ? { ...i, quantity: i.quantity + 1 } : i
+          i.productId !== item.productId ? i
+            : item.offerId !== undefined && (i.offerId ?? null) !== (item.offerId ?? null)
+              ? { ...i, offerId: item.offerId, price: item.price }
+              : { ...i, quantity: i.quantity + 1 }
         );
       }
       return [...cart, { ...item, quantity: 1 }];
