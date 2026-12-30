@@ -17,6 +17,7 @@ import { db } from '@/hooks/useWorkspace';
 interface StockRow {
   product_id: string; offer_id: string | null; name: string; model_number: string | null; price: number;
   stock_quantity: number | null; low_stock_threshold: number | null; is_low: boolean; status: string; last_change: string | null;
+  warranty_months: number | null;
 }
 interface Movement { id: string; change: number; balance_after: number | null; reason: string; note: string | null; created_at: string }
 
@@ -33,7 +34,7 @@ const SellerStock: React.FC = () => {
   const [onlyLow, setOnlyLow] = useState(false);
   const [editing, setEditing] = useState<StockRow | null>(null);
   const [history, setHistory] = useState<StockRow | null>(null);
-  const [form, setForm] = useState({ mode: 'add', qty: '', reason: 'received', note: '', alert: '' });
+  const [form, setForm] = useState({ mode: 'add', qty: '', reason: 'received', note: '', alert: '', warranty: '' });
   const [busy, setBusy] = useState(false);
 
   const stock = useQuery({
@@ -64,14 +65,16 @@ const SellerStock: React.FC = () => {
 
   const open = (r: StockRow) => {
     setEditing(r);
-    setForm({ mode: 'add', qty: '', reason: 'received', note: '', alert: r.low_stock_threshold?.toString() ?? '' });
+    setForm({ mode: 'add', qty: '', reason: 'received', note: '', alert: r.low_stock_threshold?.toString() ?? '', warranty: r.warranty_months?.toString() ?? '' });
   };
 
   const save = async () => {
     if (!editing) return;
     const qty = form.qty.trim();
     const alertChanged = form.alert.trim() !== (editing.low_stock_threshold?.toString() ?? '');
-    if (!qty && !alertChanged) return setEditing(null);
+    const warrantyChanged = form.warranty.trim() !== (editing.warranty_months?.toString() ?? '');
+    if (!qty && !alertChanged && !warrantyChanged) return setEditing(null);
+    if (form.warranty.trim() && !/^\d+$/.test(form.warranty.trim())) return toast({ title: 'Warranty must be a whole number of months', variant: 'destructive' });
     if (qty && !/^\d+$/.test(qty)) return toast({ title: 'Enter a whole number', variant: 'destructive' });
     if (form.alert.trim() && !/^\d+$/.test(form.alert.trim())) return toast({ title: 'Alert level must be a whole number', variant: 'destructive' });
     setBusy(true);
@@ -89,7 +92,13 @@ const SellerStock: React.FC = () => {
         });
         if (error) throw error;
       }
-      toast({ title: 'Stock updated', description: editing.name });
+      if (warrantyChanged) {
+        const { error } = await db.rpc('set_warranty_months', {
+          p_product: editing.product_id, p_offer: editing.offer_id, p_months: form.warranty.trim() ? Number(form.warranty) : null,
+        });
+        if (error) throw error;
+      }
+      toast({ title: 'Saved', description: editing.name });
       setEditing(null);
       qc.invalidateQueries({ queryKey: ['my-stock'] });
       qc.invalidateQueries({ queryKey: ['stock-moves'] });
@@ -131,14 +140,15 @@ const SellerStock: React.FC = () => {
                 <TableHead>Product</TableHead>
                 <TableHead className="text-right">In stock</TableHead>
                 <TableHead className="text-right">Alert at</TableHead>
+                <TableHead className="text-right">Warranty</TableHead>
                 <TableHead>Last change</TableHead>
                 <TableHead className="w-48" />
               </TableRow>
             </TableHeader>
             <TableBody>
-              {stock.isLoading && <TableRow><TableCell colSpan={5} className="text-muted-foreground">Loading…</TableCell></TableRow>}
+              {stock.isLoading && <TableRow><TableCell colSpan={6} className="text-muted-foreground">Loading…</TableCell></TableRow>}
               {!stock.isLoading && rows.length === 0 && (
-                <TableRow><TableCell colSpan={5} className="text-muted-foreground">{stock.data?.length ? 'Nothing matches.' : 'You don’t sell any products yet.'}</TableCell></TableRow>
+                <TableRow><TableCell colSpan={6} className="text-muted-foreground">{stock.data?.length ? 'Nothing matches.' : 'You don’t sell any products yet.'}</TableCell></TableRow>
               )}
               {rows.map((r) => (
                 <TableRow key={key(r)}>
@@ -151,6 +161,7 @@ const SellerStock: React.FC = () => {
                     {r.is_low && <Badge variant="destructive" className="ml-2">{r.stock_quantity === 0 ? 'Out' : 'Low'}</Badge>}
                   </TableCell>
                   <TableCell className="text-right tabular-nums text-muted-foreground">{r.low_stock_threshold ?? '—'}</TableCell>
+                  <TableCell className="text-right tabular-nums text-muted-foreground">{r.warranty_months == null ? '—' : r.warranty_months === 0 ? 'None' : `${r.warranty_months} mo`}</TableCell>
                   <TableCell className="text-sm text-muted-foreground">{r.last_change ? new Date(r.last_change).toLocaleDateString('en-IN') : '—'}</TableCell>
                   <TableCell className="text-right">
                     <Button size="sm" variant="outline" onClick={() => open(r)}>Update</Button>
@@ -166,7 +177,7 @@ const SellerStock: React.FC = () => {
       <Dialog open={!!editing} onOpenChange={(o) => !o && setEditing(null)}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Update stock</DialogTitle>
+            <DialogTitle>Update stock & warranty</DialogTitle>
             <DialogDescription>{editing?.name} — now {editing?.stock_quantity ?? 0} in stock</DialogDescription>
           </DialogHeader>
           <div className="grid gap-4 sm:grid-cols-2">
@@ -197,6 +208,11 @@ const SellerStock: React.FC = () => {
             <div className="space-y-1.5">
               <Label htmlFor="st-alert">Alert me at</Label>
               <Input id="st-alert" inputMode="numeric" placeholder="No alert" value={form.alert} onChange={(e) => setForm({ ...form, alert: e.target.value })} />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="st-war">Warranty (months)</Label>
+              <Input id="st-war" inputMode="numeric" placeholder="Not stated" value={form.warranty} onChange={(e) => setForm({ ...form, warranty: e.target.value })} />
+              <p className="text-xs text-muted-foreground">Enter 0 if there’s no warranty.</p>
             </div>
             <div className="space-y-1.5 sm:col-span-2">
               <Label htmlFor="st-note">Note{['correction', 'other'].includes(form.reason) ? ' (required)' : ''}</Label>

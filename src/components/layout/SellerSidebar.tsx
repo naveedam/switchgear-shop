@@ -17,7 +17,8 @@ import {
   Boxes,
   Undo2,
   Wrench,
-  Users
+  Users,
+  LifeBuoy
 } from 'lucide-react';
 
 const menuItems = [
@@ -72,6 +73,11 @@ const menuItems = [
     name: 'Installations',
     href: '/seller/installations',
     icon: Wrench,
+  },
+  {
+    name: 'Service requests',
+    href: '/seller/service',
+    icon: LifeBuoy,
   },
   {
     name: 'Invoices',

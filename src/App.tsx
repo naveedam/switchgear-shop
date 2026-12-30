@@ -65,9 +65,11 @@ const SellerStock = lazy(() => import('./pages/seller/SellerStock'));
 const SellerReturns = lazy(() => import('./pages/seller/SellerReturns'));
 const SellerInstallations = lazy(() => import('./pages/seller/SellerInstallations'));
 const SellerGroupDeals = lazy(() => import('./pages/seller/SellerGroupDeals'));
+const SellerService = lazy(() => import('./pages/seller/SellerService'));
 const AdminProductRequests = lazy(() => import('./pages/admin/AdminProductRequests'));
 const ProfilePage = lazy(() => import('./pages/ProfilePage'));
 const OrdersPage = lazy(() => import('./pages/OrdersPage'));
+const WarrantiesPage = lazy(() => import('./pages/WarrantiesPage'));
 const SellersPage = lazy(() => import('./pages/SellersPage'));
 const OrderSuccessPage = lazy(() => import('./pages/OrderSuccessPage'));
 const ContactPage = lazy(() => import('./pages/ContactPage'));
@@ -195,6 +197,11 @@ function App() {
                 <OrdersPage />
               </ProtectedRoute>
             } />
+            <Route path="warranties" element={
+              <ProtectedRoute>
+                <WarrantiesPage />
+              </ProtectedRoute>
+            } />
              <Route path="buyer/bom/upload" element={
                <ProtectedRoute>
                  <BomUploadPage />
@@ -312,6 +319,7 @@ function App() {
             <Route path="returns" element={<SellerReturns />} />
             <Route path="installations" element={<SellerInstallations />} />
             <Route path="group-deals" element={<SellerGroupDeals />} />
+            <Route path="service" element={<SellerService />} />
             <Route path="orders" element={<SellerOrders />} />
             <Route path="invoices" element={<SellerInvoices />} />
             <Route path="settlements" element={<SellerSettlements />} />

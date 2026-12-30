@@ -82,6 +82,9 @@ const NavUserMenu: React.FC<NavUserMenuProps> = ({ onSignIn, onLogout }) => {
         <DropdownMenuItem onClick={() => navigate("/orders")}>
           Orders
         </DropdownMenuItem>
+        <DropdownMenuItem onClick={() => navigate("/warranties")}>
+          Warranty & service
+        </DropdownMenuItem>
         {(!user?.role || user?.role === 'buyer') && (
           <>
             <DropdownMenuItem onClick={() => navigate("/buyer/projects")}>
