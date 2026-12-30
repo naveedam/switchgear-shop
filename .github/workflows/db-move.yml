@@ -1,0 +1,83 @@
+name: Move database to Mumbai
+
+# Run from GitHub → Actions → "Move database to Mumbai" → Run workflow.
+# Steps, in order: inventory → copy → files → check. The old database is only ever read.
+on:
+  workflow_dispatch:
+    inputs:
+      step:
+        description: "Which step"
+        required: true
+        type: choice
+        options: [inventory, copy, files, check]
+        default: inventory
+      exclude_tables:
+        description: "Tables that STAY in the old project (other apps), comma separated"
+        required: false
+        default: "broker_sessions,trades,signal_history,sales_metrics"
+      confirm:
+        description: "For the copy step type COPY"
+        required: false
+        default: ""
+
+concurrency: { group: db-move, cancel-in-progress: false }
+
+jobs:
+  move:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      OLD_DB_URL: ${{ secrets.OLD_DB_URL }}
+      NEW_DB_URL: ${{ secrets.NEW_DB_URL }}
+      OLD_REF: hdoefblcoavpzvfiiglm
+      NEW_REF: isgicugwpnwdisenzjfd
+      EXCLUDE_TABLES: ${{ inputs.exclude_tables }}
+      OUT: out
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Postgres 17 tools
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list >/dev/null
+          sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client-17 >/dev/null
+          echo "/usr/lib/postgresql/17/bin" >> "$GITHUB_PATH"
+      - name: Check the connection secrets
+        run: |
+          for s in OLD_DB_URL NEW_DB_URL; do [ -n "${!s}" ] || { echo "::error::Add the $s secret first (see the guide)"; exit 1; }; done
+          psql "$OLD_DB_URL" -Atc "select 'old database reachable'" && psql "$NEW_DB_URL" -Atc "select 'new database reachable'"
+
+      - name: Inventory (read-only)
+        if: inputs.step == 'inventory'
+        run: bash scripts/db-move/inventory.sh
+
+      - name: Copy structure, data and accounts
+        if: inputs.step == 'copy'
+        run: |
+          [ "${{ inputs.confirm }}" = "COPY" ] || { echo "::error::Type COPY in the confirm box to run this step"; exit 1; }
+          bash scripts/db-move/migrate.sh
+
+      - name: Copy files
+        if: inputs.step == 'files'
+        env:
+          OLD_URL: https://hdoefblcoavpzvfiiglm.supabase.co
+          NEW_URL: https://isgicugwpnwdisenzjfd.supabase.co
+          OLD_SERVICE_KEY: ${{ secrets.OLD_SERVICE_ROLE_KEY }}
+          NEW_SERVICE_KEY: ${{ secrets.NEW_SERVICE_ROLE_KEY }}
+        run: |
+          mkdir -p /tmp/sc && cd /tmp/sc && npm init -y >/dev/null && npm i -s @supabase/supabase-js@2 >/dev/null
+          cp "$GITHUB_WORKSPACE/scripts/db-move/copy-storage.mjs" . && node copy-storage.mjs
+
+      - name: Check old vs new (read-only)
+        if: inputs.step == 'check'
+        run: bash scripts/db-move/verify.sh
+
+      # Only error logs are kept — never the data dumps (they hold customer data and password hashes).
+      - name: Keep error logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: db-move-logs-${{ inputs.step }}
+          path: out/*.err
+          if-no-files-found: ignore
+          retention-days: 7
