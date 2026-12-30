@@ -131,9 +131,19 @@ const menuItems = [
     icon: Store,
   },
   {
+    name: 'Marketplace overview',
+    href: '/admin/marketplace',
+    icon: BarChart,
+  },
+  {
     name: 'Analytics',
     href: '/admin/analytics',
     icon: BarChart,
+  },
+  {
+    name: 'Brand service',
+    href: '/admin/brand-service',
+    icon: Settings,
   },
   {
     name: 'Settings',

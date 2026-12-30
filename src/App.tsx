@@ -66,6 +66,10 @@ const SellerReturns = lazy(() => import('./pages/seller/SellerReturns'));
 const SellerInstallations = lazy(() => import('./pages/seller/SellerInstallations'));
 const SellerGroupDeals = lazy(() => import('./pages/seller/SellerGroupDeals'));
 const SellerService = lazy(() => import('./pages/seller/SellerService'));
+const SellerAnalytics = lazy(() => import('./pages/seller/SellerAnalytics'));
+const BuyerAnalyticsPage = lazy(() => import('./pages/workspace/BuyerAnalyticsPage'));
+const AdminMarketplace = lazy(() => import('./pages/admin/AdminMarketplace'));
+const AdminBrandService = lazy(() => import('./pages/admin/AdminBrandService'));
 const AdminProductRequests = lazy(() => import('./pages/admin/AdminProductRequests'));
 const ProfilePage = lazy(() => import('./pages/ProfilePage'));
 const OrdersPage = lazy(() => import('./pages/OrdersPage'));
@@ -159,6 +163,7 @@ function App() {
             <Route path="workspace" element={<ProtectedRoute><WorkspacePage /></ProtectedRoute>} />
             <Route path="workspace/sites" element={<ProtectedRoute><SitesPage /></ProtectedRoute>} />
             <Route path="workspace/purchase-orders" element={<ProtectedRoute><PurchaseOrdersPage /></ProtectedRoute>} />
+            <Route path="workspace/analytics" element={<ProtectedRoute><BuyerAnalyticsPage /></ProtectedRoute>} />
             <Route path="workspace/communities" element={<ProtectedRoute><CommunitiesManagePage /></ProtectedRoute>} />
             <Route path="communities/:slug" element={<CommunityPage />} />
             <Route path="account/team" element={
@@ -290,6 +295,8 @@ function App() {
             <Route path="sellers/:id" element={<EditSeller />} />
             <Route path="product-requests" element={<AdminProductRequests />} />
             <Route path="analytics" element={<AdminAnalytics />} />
+            <Route path="marketplace" element={<AdminMarketplace />} />
+            <Route path="brand-service" element={<AdminBrandService />} />
             <Route path="settings" element={<AdminSettings />} />
             <Route path="permissions" element={<AdminPermissions />} />
             <Route path="reports" element={<AdminReports />} />
@@ -320,6 +327,7 @@ function App() {
             <Route path="installations" element={<SellerInstallations />} />
             <Route path="group-deals" element={<SellerGroupDeals />} />
             <Route path="service" element={<SellerService />} />
+            <Route path="analytics" element={<SellerAnalytics />} />
             <Route path="orders" element={<SellerOrders />} />
             <Route path="invoices" element={<SellerInvoices />} />
             <Route path="settlements" element={<SellerSettlements />} />

@@ -13,7 +13,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { db } from '@/hooks/useWorkspace';
 
 interface Line { order_item_id: string; product_id: string; product_name: string; quantity: number; registered: number; warranty_months: number | null; delivered_on: string | null }
-export interface Warranty { id: string; warranty_number: string; order_item_id: string; serial_number: string | null; starts_on: string; months: number; expires_on: string; status: string; products?: { name: string } | null }
+export interface Warranty { id: string; warranty_number: string; order_item_id: string; product_id: string; serial_number: string | null; starts_on: string; months: number; expires_on: string; status: string; products?: { name: string } | null }
 interface Service {
   id: string; request_number: string; order_item_id: string; warranty_id: string | null; in_warranty: boolean; issue_type: string; description: string;
   site_address: string; site_contact: string; site_phone: string; preferred_date: string | null; status: string; visit_date: string | null;
@@ -39,11 +39,42 @@ export const warrantyState = (w: Warranty) => {
   return { label: `Valid till ${fmt(w.expires_on)}`, variant: 'default' as const };
 };
 
+// ------------------------------------------------- brand service contact
+interface BrandService { brand_name: string; service_phone: string | null; service_email: string | null; service_url: string | null; service_hours: string | null; service_note: string | null; model_number: string | null }
+
+/** Shown first in a service request: warranty claims usually go to the brand, not the dealer. */
+const BrandServiceBox: React.FC<{ productId: string; warranty?: Warranty; onDone: () => void }> = ({ productId, warranty, onDone }) => {
+  const q = useQuery({ queryKey: ['brand-service-for', productId], queryFn: async (): Promise<BrandService | null> => {
+    const { data, error } = await db.rpc('brand_service_for', { p_product: productId }); if (error) throw error; return data?.[0] ?? null;
+  } });
+  const b = q.data;
+  if (!b || !(b.service_phone || b.service_email || b.service_url)) return null;
+  const inWarranty = !!warranty && new Date(warranty.expires_on + 'T23:59:59') >= new Date();
+  return (
+    <div className="space-y-2 rounded-lg border bg-muted/40 p-3 text-sm">
+      <p className="font-medium">{inWarranty ? `Under warranty? ${b.brand_name} service is usually fastest` : `Contact ${b.brand_name} service`}</p>
+      <ul className="space-y-0.5">
+        {b.service_phone && <li>Helpline: <a className="text-primary underline" href={`tel:${b.service_phone.replace(/[^\d+]/g, '')}`}>{b.service_phone}</a>{b.service_hours ? ` · ${b.service_hours}` : ''}</li>}
+        {b.service_email && <li>Email: <a className="text-primary underline" href={`mailto:${b.service_email}`}>{b.service_email}</a></li>}
+        {b.service_url && <li><a className="text-primary underline" href={b.service_url} target="_blank" rel="noopener noreferrer">Raise a complaint on the {b.brand_name} website</a></li>}
+      </ul>
+      <p className="text-muted-foreground">
+        Quote: {[b.model_number && `model ${b.model_number}`, warranty?.serial_number && `serial ${warranty.serial_number}`, warranty && `warranty till ${fmt(warranty.expires_on)}`].filter(Boolean).join(', ') || 'the model and your invoice'}.
+        {b.service_note ? ` ${b.service_note}` : ''}
+      </p>
+      <div className="flex flex-wrap items-center gap-2 pt-1">
+        <Button size="sm" variant="outline" onClick={onDone}>I’ll contact {b.brand_name}</Button>
+        <span className="text-xs text-muted-foreground">Or fill in the form below to ask the supplier (paid service or maintenance contract).</span>
+      </div>
+    </div>
+  );
+};
+
 // ------------------------------------------------------------ dialogs
 type Step =
   | null
   | { kind: 'register'; line: Line }
-  | { kind: 'request'; orderItemId: string; productName: string; warranty?: Warranty }
+  | { kind: 'request'; orderItemId: string; productId: string; productName: string; warranty?: Warranty }
   | { kind: 'schedule' | 'resolve' | 'decline' | 'close' | 'reopen'; svc: Service };
 
 const useServiceActions = () => {
@@ -116,6 +147,7 @@ const useServiceActions = () => {
 
         {step?.kind === 'request' && (
           <div className="space-y-4">
+            <BrandServiceBox productId={step.productId} warranty={step.warranty} onDone={() => setStep(null)} />
             <div className="space-y-1.5"><Label htmlFor="sr-i">What’s wrong</Label>
               <Select value={f.issue} onValueChange={(v) => set('issue', v)}>
                 <SelectTrigger id="sr-i"><SelectValue /></SelectTrigger>
@@ -245,7 +277,7 @@ export const OrderWarrantyPanel: React.FC<{ sellerOrderId: string }> = ({ seller
                 <p className="font-medium">{l.product_name}</p>
                 <div className="flex flex-wrap gap-2">
                   {left > 0 && l.warranty_months !== 0 && <Button size="sm" variant="outline" onClick={() => actions.open({ kind: 'register', line: l })}><ShieldCheck className="mr-1 h-4 w-4" />Register warranty</Button>}
-                  <Button size="sm" variant="outline" onClick={() => actions.open({ kind: 'request', orderItemId: l.order_item_id, productName: l.product_name })}><Wrench className="mr-1 h-4 w-4" />Request service</Button>
+                  <Button size="sm" variant="outline" onClick={() => actions.open({ kind: 'request', orderItemId: l.order_item_id, productId: l.product_id, productName: l.product_name, warranty: (warranties.data ?? []).find((w) => w.order_item_id === l.order_item_id && new Date(w.expires_on) >= new Date()) })}><Wrench className="mr-1 h-4 w-4" />Request service</Button>
                 </div>
               </div>
               {ws.map((w) => { const st = warrantyState(w); return (
@@ -302,7 +334,7 @@ export const MyWarranties: React.FC = () => {
             </div>
             <div className="flex items-center gap-2">
               <Badge variant={st.variant}>{st.label}</Badge>
-              <Button size="sm" variant="outline" onClick={() => actions.open({ kind: 'request', orderItemId: w.order_item_id, productName: w.products?.name ?? '', warranty: w })}>Request service</Button>
+              <Button size="sm" variant="outline" onClick={() => actions.open({ kind: 'request', orderItemId: w.order_item_id, productId: w.product_id, productName: w.products?.name ?? '', warranty: w })}>Request service</Button>
             </div>
           </li>); })}
       </ul>

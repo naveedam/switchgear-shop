@@ -2,8 +2,7 @@ import React from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
-  FolderKanban, FileUp, Send, ShoppingCart, Users, Building2, ClipboardList, PackageSearch, ArrowRight, Home, FileCheck2,
-} from 'lucide-react';
+  FolderKanban, FileUp, Send, ShoppingCart, Users, Building2, ClipboardList, PackageSearch, ArrowRight, Home, FileCheck2, BarChart3 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -24,16 +23,17 @@ const A = {
   supplies:  { label: 'Order supplies', text: 'Housekeeping, PPE, tools and consumables', to: '/platform/facilities', icon: <PackageSearch className="h-5 w-5" /> },
   communities: { label: 'Community stores', text: 'A shop for the residents of your buildings', to: '/workspace/communities', icon: <Home className="h-5 w-5" />, perm: 'community.manage' },
   pos:       { label: 'Purchase orders', text: 'Approve and track POs', to: '/workspace/purchase-orders', icon: <FileCheck2 className="h-5 w-5" />, perm: 'orders.view' },
+  spend:     { label: 'Spend analytics', text: 'Spend by month, supplier, trade and site', to: '/workspace/analytics', icon: <BarChart3 className="h-5 w-5" />, perm: 'orders.view' },
   team:      { label: 'Team', text: 'Invite colleagues and set who approves', to: '/account/team', icon: <Users className="h-5 w-5" /> },
 } satisfies Record<string, Action>;
 
 const BY_TYPE: Record<string, { headline: string; actions: Action[] }> = {
-  developer:  { headline: 'Buy for every project and phase from one place.', actions: [A.projects, A.drawing, A.rfqs, A.pos, A.sites, A.orders, A.communities, A.team] },
-  fm:         { headline: 'Keep every building you manage stocked and maintained.', actions: [A.sites, A.supplies, A.rfqs, A.pos, A.orders, A.communities, A.shop, A.team] },
-  contractor: { headline: 'From drawing to delivery for every job.', actions: [A.drawing, A.projects, A.rfqs, A.pos, A.shop, A.orders, A.team] },
-  interior:   { headline: 'Boards, finishes and hardware for every fit-out.', actions: [A.projects, A.rfqs, A.pos, A.shop, A.orders, A.sites, A.team] },
+  developer:  { headline: 'Buy for every project and phase from one place.', actions: [A.projects, A.drawing, A.rfqs, A.pos, A.sites, A.orders, A.communities, A.spend, A.team] },
+  fm:         { headline: 'Keep every building you manage stocked and maintained.', actions: [A.sites, A.supplies, A.rfqs, A.pos, A.orders, A.communities, A.shop, A.spend, A.team] },
+  contractor: { headline: 'From drawing to delivery for every job.', actions: [A.drawing, A.projects, A.rfqs, A.pos, A.shop, A.orders, A.spend, A.team] },
+  interior:   { headline: 'Boards, finishes and hardware for every fit-out.', actions: [A.projects, A.rfqs, A.pos, A.shop, A.orders, A.sites, A.spend, A.team] },
   resident_household: { headline: 'Home upgrades delivered to your flat.', actions: [A.shop, A.orders] },
-  buyer:      { headline: 'Everything your premises need, with GST invoices.', actions: [A.shop, A.rfqs, A.pos, A.orders, A.projects, A.team] },
+  buyer:      { headline: 'Everything your premises need, with GST invoices.', actions: [A.shop, A.rfqs, A.pos, A.orders, A.projects, A.spend, A.team] },
 };
 
 const inr = (n: number) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(n);
