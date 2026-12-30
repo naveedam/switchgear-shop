@@ -3,9 +3,14 @@
 import { createClient } from '@supabase/supabase-js';
 import type { Database } from './types';
 
-// Set VITE_SUPABASE_URL / VITE_SUPABASE_PUBLISHABLE_KEY in Vercel to point the site at another project.
-const SUPABASE_URL = (import.meta.env.VITE_SUPABASE_URL as string | undefined) || "https://hdoefblcoavpzvfiiglm.supabase.co";
-const SUPABASE_PUBLISHABLE_KEY = (import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined) || "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imhkb2VmYmxjb2F2cHp2ZmlpZ2xtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3MzYxODE5MTIsImV4cCI6MjA1MTc1NzkxMn0.hrQoy_OU4NtV-6Ho98meRF2kqfYvPsT3vlRskDrAM6Y";
+// The database is chosen by Vercel → Settings → Environment Variables:
+//   VITE_SUPABASE_URL, VITE_SUPABASE_PUBLISHABLE_KEY  (Mumbai project since Dec 2026).
+// There is deliberately no fallback to an old project.
+const SUPABASE_URL = (import.meta.env.VITE_SUPABASE_URL as string | undefined) || "https://isgicugwpnwdisenzjfd.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined;
+if (!SUPABASE_PUBLISHABLE_KEY) {
+  throw new Error("VITE_SUPABASE_PUBLISHABLE_KEY is not set. Add it in Vercel → Settings → Environment Variables, then redeploy.");
+}
 
 // Import the supabase client like this:
 // import { supabase } from "@/integrations/supabase/client";

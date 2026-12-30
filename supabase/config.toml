@@ -1,4 +1,4 @@
-project_id = "hdoefblcoavpzvfiiglm"
+project_id = "isgicugwpnwdisenzjfd"
 
 # verify_jwt only proves the caller holds *a* valid JWT — the public anon key
 # passes. Every function also resolves the real user via _shared/guard.ts.

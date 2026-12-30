@@ -1,7 +1,7 @@
 import { supabase } from '@/integrations/supabase/client';
 
 // New tables are not in the generated Supabase types yet.
-// After applying the migration, run `npx supabase gen types typescript --project-id hdoefblcoavpzvfiiglm > src/integrations/supabase/types.ts`
+// After applying the migration, run `npx supabase gen types typescript --project-id isgicugwpnwdisenzjfd > src/integrations/supabase/types.ts`
 // and the `db` casts below can be removed.
 const db = supabase as any;
 

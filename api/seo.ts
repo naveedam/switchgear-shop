@@ -3,10 +3,10 @@
 // content into the same index.html, and React replaces the fallback content when it mounts.
 
 const SITE = (process.env.SITE_URL || 'https://www.switchgearshop.in').replace(/\/$/, '');
-const SUPABASE_URL = process.env.VITE_SUPABASE_URL || 'https://hdoefblcoavpzvfiiglm.supabase.co';
-// Public anon key (already shipped in the browser bundle). RLS decides what it can read.
-const SUPABASE_KEY = process.env.VITE_SUPABASE_PUBLISHABLE_KEY ||
-  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imhkb2VmYmxjb2F2cHp2ZmlpZ2xtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3MzYxODE5MTIsImV4cCI6MjA1MTc1NzkxMn0.hrQoy_OU4NtV-6Ho98meRF2kqfYvPsT3vlRskDrAM6Y';
+const SUPABASE_URL = process.env.VITE_SUPABASE_URL || 'https://isgicugwpnwdisenzjfd.supabase.co';
+// Public anon key from Vercel's environment variables. RLS decides what it can read.
+// If it's missing, pages are still served, just without the server-rendered SEO data.
+const SUPABASE_KEY = process.env.VITE_SUPABASE_PUBLISHABLE_KEY || '';
 
 const UUID_AT_END = /([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i;
 

@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 // Calls the Supabase API directly, the way an attacker would, with only the public key.
-const URL_ = process.env.E2E_SUPABASE_URL || "https://hdoefblcoavpzvfiiglm.supabase.co";
+const URL_ = process.env.E2E_SUPABASE_URL || "https://isgicugwpnwdisenzjfd.supabase.co";
 const KEY = process.env.E2E_SUPABASE_ANON_KEY || "";
 const h = { apikey: KEY, Authorization: `Bearer ${KEY}`, "Content-Type": "application/json" };
 
