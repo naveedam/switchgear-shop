@@ -14,7 +14,8 @@ import {
   HelpCircle,
   BadgePercent,
   Tags,
-  Boxes
+  Boxes,
+  Undo2
 } from 'lucide-react';
 
 const menuItems = [
@@ -54,6 +55,11 @@ const menuItems = [
     name: 'Orders',
     href: '/seller/orders',
     icon: ShoppingBag,
+  },
+  {
+    name: 'Returns',
+    href: '/seller/returns',
+    icon: Undo2,
   },
   {
     name: 'Invoices',

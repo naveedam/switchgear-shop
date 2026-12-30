@@ -62,6 +62,7 @@ const SellerInvoices = lazy(() => import('./pages/SellerInvoices'));
 const SellerSettlements = lazy(() => import('./pages/seller/SellerSettlements'));
 const SellerInventory = lazy(() => import('./pages/seller/SellerInventory'));
 const SellerStock = lazy(() => import('./pages/seller/SellerStock'));
+const SellerReturns = lazy(() => import('./pages/seller/SellerReturns'));
 const AdminProductRequests = lazy(() => import('./pages/admin/AdminProductRequests'));
 const ProfilePage = lazy(() => import('./pages/ProfilePage'));
 const OrdersPage = lazy(() => import('./pages/OrdersPage'));
@@ -306,6 +307,7 @@ function App() {
             <Route path="products/bulk-upload" element={<SellerBulkUpload />} />
             <Route path="inventory" element={<SellerInventory />} />
             <Route path="stock" element={<SellerStock />} />
+            <Route path="returns" element={<SellerReturns />} />
             <Route path="orders" element={<SellerOrders />} />
             <Route path="invoices" element={<SellerInvoices />} />
             <Route path="settlements" element={<SellerSettlements />} />

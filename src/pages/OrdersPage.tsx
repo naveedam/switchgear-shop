@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import DeliveriesPanel from '@/components/fulfilment/DeliveriesPanel';
+import ReturnsPanel from '@/components/fulfilment/ReturnsPanel';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -332,7 +333,10 @@ const OrdersPage: React.FC = () => {
                           </div>
                           
                           {['accepted', 'processing', 'shipped', 'delivered'].includes(sellerOrder.status) && (
-                            <DeliveriesPanel sellerOrderId={sellerOrder.id} role="buyer" />
+                            <div className="space-y-3">
+                              <DeliveriesPanel sellerOrderId={sellerOrder.id} role="buyer" />
+                              <ReturnsPanel sellerOrderId={sellerOrder.id} role="buyer" />
+                            </div>
                           )}
                           <div className="flex items-center gap-4 text-xs text-muted-foreground">
                             {sellerOrder.status === 'delivered' && (
