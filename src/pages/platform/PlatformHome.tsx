@@ -3,7 +3,7 @@ import React, { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { usePageMeta } from '@/hooks/usePageMeta';
 import { ArrowUpRight, ShoppingCart, ClipboardList, Building2, Store } from 'lucide-react';
-import { DESTINATIONS, INTENTS, PARENT_BRAND, VERTICAL_BRAND, shopUrl } from '@/config/brand';
+import { DESTINATIONS, INTENTS, PARENT_BRAND, VERTICAL_BRAND, productsHomePath, shopUrl } from '@/config/brand';
 import { useCategoryTree, useVerticals, shopLinkFor, type CategoryNode, type Vertical } from '@/hooks/useCatalogTaxonomy';
 import { cn } from '@/lib/utils';
 
@@ -61,7 +61,7 @@ const PlatformHome: React.FC = () => {
             {INTENTS.map((i) => (
               <SmartLink
                 key={i.key}
-                to={i.key === 'shop' ? shopUrl(i.to) : i.to}
+                to={i.key === 'shop' ? productsHomePath() : i.to}
                 className="group flex items-start gap-3 rounded-lg bg-primary-foreground/10 p-4 transition-colors hover:bg-primary-foreground/15 focus-visible:bg-primary-foreground/15"
               >
                 <span className="mt-0.5 text-signal">{INTENT_ICON[i.key]}</span>

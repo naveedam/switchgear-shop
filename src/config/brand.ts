@@ -52,6 +52,9 @@ export const isParentHost = (): boolean =>
 /** Where the parent home lives on the current host. */
 export const platformHomePath = (): string => (isParentHost() ? '/' : '/platform');
 
+/** Where "shop products" goes: the platform's all-products page on its own site, SwitchgearShop's otherwise. */
+export const productsHomePath = (): string => (isParentHost() ? '/platform/products' : '/products');
+
 /** A SwitchgearShop (electrical) page: same site normally, full SwitchgearShop address on the platform's own domain. */
 export const shopUrl = (path: string): string => (isParentHost() ? VERTICAL_BRAND.url + path : path);
 

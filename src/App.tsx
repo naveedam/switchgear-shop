@@ -19,6 +19,7 @@ const SitesPage = lazy(() => import('./pages/workspace/SitesPage'));
 const AdminTaxonomy = lazy(() => import('./pages/admin/AdminTaxonomy'));
 const PlatformHome = lazy(() => import('./pages/platform/PlatformHome'));
 const VerticalPage = lazy(() => import('./pages/platform/VerticalPage'));
+const PlatformProductsPage = lazy(() => import('./pages/platform/PlatformProductsPage'));
 const TeamPage = lazy(() => import('./pages/account/TeamPage'));
 const InvitePage = lazy(() => import('./pages/account/InvitePage'));
 const AdminProducts = lazy(() => import('./pages/admin/AdminProducts'));
@@ -157,6 +158,7 @@ function App() {
             <Route path="platform" element={<PlatformHome />} />
             <Route path="platform/facilities" element={<VerticalPage code="facilities" />} />
             <Route path="platform/c/:categoryId" element={<CategoryShopPage />} />
+            <Route path="platform/products" element={<PlatformProductsPage />} />
             <Route path="platform/:verticalCode" element={<VerticalPage />} />
             <Route path="invite/:token" element={<InvitePage />} />
             <Route path="onboarding" element={<ProtectedRoute><OnboardingPage /></ProtectedRoute>} />

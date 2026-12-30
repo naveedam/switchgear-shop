@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { PanelLeft } from 'lucide-react';
 import NavBar from './NavBar';
 import Footer from './Footer';
@@ -19,6 +19,7 @@ interface MainLayoutProps {
 const MainLayout: React.FC<MainLayoutProps> = ({ children }) => {
   const { user } = useAuth();
   const location = useLocation();
+  const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
 
   // Close the phone menu after navigating.
@@ -27,8 +28,9 @@ const MainLayout: React.FC<MainLayoutProps> = ({ children }) => {
   // On SwitchgearShop, /platform pages live on the platform's own site once it has one.
   useEffect(() => {
     const to = platformForwardUrl(location.pathname, location.search);
-    if (to) window.location.replace(to);
-  }, [location.pathname, location.search]);
+    if (to) { window.location.replace(to); return; }
+    if (isParentHost() && /^\/(products|categories)\/?$/.test(location.pathname)) navigate('/platform/products', { replace: true });
+  }, [location.pathname, location.search, navigate]);
 
   const parent = isParentHost();
 

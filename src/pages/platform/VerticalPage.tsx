@@ -5,7 +5,7 @@ import { usePageMeta } from '@/hooks/usePageMeta';
 import { ChevronRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { PARENT_BRAND, platformHomePath, shopUrl } from '@/config/brand';
+import { PARENT_BRAND, platformHomePath, productsHomePath, shopUrl } from '@/config/brand';
 import { useCategoryTree, useVerticals, shopLinkFor, type CategoryNode } from '@/hooks/useCatalogTaxonomy';
 
 const FULFILMENT_LABEL: Record<string, string> = {
@@ -73,7 +73,7 @@ const VerticalPage: React.FC<{ code?: string }> = ({ code: fixedCode }) => {
           <div className="flex flex-wrap gap-2">
             {live ? (
               <>
-                <Button asChild><SmartLink to={shopUrl('/products')}>Shop products</SmartLink></Button>
+                <Button asChild><SmartLink to={vertical?.brand_name ? shopUrl('/products') : `${productsHomePath()}#${code}`}>Shop products</SmartLink></Button>
                 <Button asChild variant="outline"><Link to="/buyer/projects">Upload a BOQ</Link></Button>
               </>
             ) : (

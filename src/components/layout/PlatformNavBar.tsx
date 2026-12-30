@@ -13,6 +13,7 @@ import { PARENT_BRAND, VERTICAL_BRAND } from '@/config/brand';
 /** Header used on the platform's own domain: no electrical menus, no switchgear search. */
 const LINKS: { to: string; label: string; external?: boolean }[] = [
   { to: '/', label: 'All trades' },
+  { to: '/platform/products', label: 'Products' },
   { to: '/buyer/projects', label: 'Projects & BOQs' },
   { to: '/workspace', label: 'Workspace' },
   { to: '/register?role=seller', label: 'Sell with us' },
