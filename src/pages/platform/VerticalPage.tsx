@@ -1,10 +1,11 @@
+import SmartLink from '@/components/brand/SmartLink';
 import React, { useMemo } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { usePageMeta } from '@/hooks/usePageMeta';
 import { ChevronRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { PARENT_BRAND, platformHomePath } from '@/config/brand';
+import { PARENT_BRAND, platformHomePath, shopUrl } from '@/config/brand';
 import { useCategoryTree, useVerticals, shopLinkFor, type CategoryNode } from '@/hooks/useCatalogTaxonomy';
 
 const FULFILMENT_LABEL: Record<string, string> = {
@@ -72,7 +73,7 @@ const VerticalPage: React.FC<{ code?: string }> = ({ code: fixedCode }) => {
           <div className="flex flex-wrap gap-2">
             {live ? (
               <>
-                <Button asChild><Link to="/products">Shop products</Link></Button>
+                <Button asChild><SmartLink to={shopUrl('/products')}>Shop products</SmartLink></Button>
                 <Button asChild variant="outline"><Link to="/buyer/projects">Upload a BOQ</Link></Button>
               </>
             ) : (
@@ -99,7 +100,7 @@ const VerticalPage: React.FC<{ code?: string }> = ({ code: fixedCode }) => {
                   <div key={n.id} className="rounded-lg border bg-card p-5">
                     <div className="flex items-start justify-between gap-2">
                       <h3 className="font-semibold">
-                        {href ? <Link to={href} className="hover:text-primary">{n.name}</Link> : n.name}
+                        {href ? <SmartLink to={href} className="hover:text-primary">{n.name}</SmartLink> : n.name}
                       </h3>
                       {n.product_count > 0 && (
                         <span className="shrink-0 text-xs text-muted-foreground">{n.product_count.toLocaleString('en-IN')}</span>
@@ -112,7 +113,7 @@ const VerticalPage: React.FC<{ code?: string }> = ({ code: fixedCode }) => {
                           const sh = shopLinkFor(s);
                           return (
                             <li key={s.id}>
-                              {sh ? <Link to={sh} className="hover:text-primary">{s.name}</Link>
+                              {sh ? <SmartLink to={sh} className="hover:text-primary">{s.name}</SmartLink>
                                   : <span className="text-muted-foreground">{s.name}</span>}
                             </li>
                           );

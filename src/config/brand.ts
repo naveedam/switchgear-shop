@@ -23,6 +23,21 @@ export const PARENT_BRAND = {
 export const VERTICAL_BRAND = {
   name: 'SwitchgearShop',
   domain: 'switchgearshop.in',
+  /** Where electrical categories live when the platform runs on its own domain. */
+  url: ((env.VITE_SHOP_URL as string | undefined)?.trim() || 'https://www.switchgearshop.in').replace(/\/$/, ''),
+};
+
+/**
+ * Full address of the separate platform site (e.g. https://acmebuild.in), set on the
+ * SwitchgearShop Vercel project as VITE_PLATFORM_URL. When set, /platform pages on
+ * SwitchgearShop forward there.
+ */
+export const PLATFORM_URL = ((env.VITE_PLATFORM_URL as string | undefined)?.trim() || '').replace(/\/$/, '');
+
+/** Optional contact details shown in the platform footer. */
+export const PARENT_CONTACT = {
+  email: (env.VITE_PARENT_CONTACT_EMAIL as string | undefined)?.trim() || '',
+  phone: (env.VITE_PARENT_CONTACT_PHONE as string | undefined)?.trim() || '',
 };
 
 const parentHosts = ((env.VITE_PARENT_HOSTS as string | undefined) || '')
@@ -36,6 +51,19 @@ export const isParentHost = (): boolean =>
 
 /** Where the parent home lives on the current host. */
 export const platformHomePath = (): string => (isParentHost() ? '/' : '/platform');
+
+/** A SwitchgearShop (electrical) page: same site normally, full SwitchgearShop address on the platform's own domain. */
+export const shopUrl = (path: string): string => (isParentHost() ? VERTICAL_BRAND.url + path : path);
+
+/**
+ * On SwitchgearShop, when the platform has its own site, the address a /platform path
+ * should forward to; otherwise null.
+ */
+export const platformForwardUrl = (pathname: string, search = ''): string | null => {
+  if (!PLATFORM_URL || isParentHost() || !pathname.startsWith('/platform')) return null;
+  const rest = pathname.replace(/^\/platform\/?$/, '/');
+  return PLATFORM_URL + (rest === '/' ? '/' : rest) + search;
+};
 
 /**
  * The five customer destinations on the parent home, and which verticals

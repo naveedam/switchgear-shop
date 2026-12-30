@@ -1,8 +1,9 @@
+import SmartLink from '@/components/brand/SmartLink';
 import React, { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { usePageMeta } from '@/hooks/usePageMeta';
 import { ArrowUpRight, ShoppingCart, ClipboardList, Building2, Store } from 'lucide-react';
-import { DESTINATIONS, INTENTS, PARENT_BRAND, VERTICAL_BRAND } from '@/config/brand';
+import { DESTINATIONS, INTENTS, PARENT_BRAND, VERTICAL_BRAND, shopUrl } from '@/config/brand';
 import { useCategoryTree, useVerticals, shopLinkFor, type CategoryNode, type Vertical } from '@/hooks/useCatalogTaxonomy';
 import { cn } from '@/lib/utils';
 
@@ -58,9 +59,9 @@ const PlatformHome: React.FC = () => {
 
           <nav aria-label="What would you like to do?" className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {INTENTS.map((i) => (
-              <Link
+              <SmartLink
                 key={i.key}
-                to={i.to}
+                to={i.key === 'shop' ? shopUrl(i.to) : i.to}
                 className="group flex items-start gap-3 rounded-lg bg-primary-foreground/10 p-4 transition-colors hover:bg-primary-foreground/15 focus-visible:bg-primary-foreground/15"
               >
                 <span className="mt-0.5 text-signal">{INTENT_ICON[i.key]}</span>
@@ -71,7 +72,7 @@ const PlatformHome: React.FC = () => {
                   </span>
                   <span className="block text-sm text-primary-foreground/70">{i.hint}</span>
                 </span>
-              </Link>
+              </SmartLink>
             ))}
           </nav>
         </div>
@@ -119,7 +120,7 @@ const PlatformHome: React.FC = () => {
                       return (
                         <li key={c.id}>
                           {href ? (
-                            <Link to={href} className={cn(cls, 'hover:border-primary hover:text-primary')}>{c.name}</Link>
+                            <SmartLink to={href} className={cn(cls, 'hover:border-primary hover:text-primary')}>{c.name}</SmartLink>
                           ) : (
                             <span className={cn(cls, 'text-muted-foreground')}>{c.name}</span>
                           )}
@@ -153,7 +154,7 @@ const PlatformHome: React.FC = () => {
             <span className="font-semibold">{VERTICAL_BRAND.name}</span> is our electrical and industrial store,
             open now at {VERTICAL_BRAND.domain}.
           </p>
-          <Link to="/" className="text-sm font-semibold text-primary hover:underline">Go to {VERTICAL_BRAND.name}</Link>
+          <SmartLink to={shopUrl('/')} className="text-sm font-semibold text-primary hover:underline">Go to {VERTICAL_BRAND.name}</SmartLink>
         </div>
       </section>
     </>

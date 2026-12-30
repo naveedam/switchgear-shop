@@ -3,6 +3,9 @@ import { useLocation } from 'react-router-dom';
 import { PanelLeft } from 'lucide-react';
 import NavBar from './NavBar';
 import Footer from './Footer';
+import PlatformNavBar from './PlatformNavBar';
+import PlatformFooter from './PlatformFooter';
+import { isParentHost, platformForwardUrl } from '@/config/brand';
 import { Toaster } from '@/components/ui/toaster';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { useAuth } from '@/contexts/AuthContext';
@@ -21,13 +24,21 @@ const MainLayout: React.FC<MainLayoutProps> = ({ children }) => {
   // Close the phone menu after navigating.
   useEffect(() => setMenuOpen(false), [location.pathname]);
 
+  // On SwitchgearShop, /platform pages live on the platform's own site once it has one.
+  useEffect(() => {
+    const to = platformForwardUrl(location.pathname, location.search);
+    if (to) window.location.replace(to);
+  }, [location.pathname, location.search]);
+
+  const parent = isParentHost();
+
   const role = user?.role;
   const sidebar = role === 'seller' ? <SellerSidebar /> : role === 'admin' ? <AdminSidebar /> : null;
   const menuLabel = role === 'seller' ? 'Seller menu' : 'Admin menu';
 
   return (
     <div className="flex flex-col min-h-screen">
-      <NavBar />
+      {parent ? <PlatformNavBar /> : <NavBar />}
 
       {sidebar && (
         <div className="md:hidden sticky top-0 z-30 border-b border-border bg-background/95 backdrop-blur">
@@ -60,7 +71,7 @@ const MainLayout: React.FC<MainLayoutProps> = ({ children }) => {
           {children}
         </main>
       </div>
-      <Footer />
+      {parent ? <PlatformFooter /> : <Footer />}
       <Toaster />
     </div>
   );

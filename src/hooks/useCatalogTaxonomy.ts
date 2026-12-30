@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- untyped RPCs until types.ts is regenerated */
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import { isParentHost, VERTICAL_BRAND } from '@/config/brand';
 
 export interface Vertical {
   id: string;
@@ -71,7 +72,9 @@ export const shopLinkFor = (n: CategoryNode): string | null => {
   // Electrical categories keep their established SwitchgearShop pages (and SEO);
   // everything else uses the spec-filtered category page.
   if (!n.shop_category) return `/platform/c/${n.id}`;
-  return n.legacy_subcategory_id
+  const path = n.legacy_subcategory_id
     ? `/categories/${n.shop_category}?subcategory=${n.legacy_subcategory_id}`
     : `/categories/${n.shop_category}`;
+  // On the platform's own domain, electrical lives on SwitchgearShop.
+  return isParentHost() ? VERTICAL_BRAND.url + path : path;
 };

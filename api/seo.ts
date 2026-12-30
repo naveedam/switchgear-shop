@@ -42,7 +42,7 @@ async function getTemplate(req: any): Promise<string> {
 }
 
 interface PageMeta {
-  title: string; description: string; canonical: string; image?: string;
+  title: string; description: string; canonical: string; image?: string; siteName?: string;
   jsonLd?: object[]; body: string; noindex?: boolean; ogType?: string;
 }
 
@@ -57,7 +57,7 @@ function render(tpl: string, m: PageMeta): string {
     `<link rel="canonical" href="${esc(m.canonical)}" />`,
     m.noindex ? `<meta name="robots" content="noindex" />` : '',
     `<meta property="og:type" content="${m.ogType || 'website'}" />`,
-    `<meta property="og:site_name" content="SwitchgearShop.in" />`,
+    `<meta property="og:site_name" content="${esc(m.siteName || 'SwitchgearShop.in')}" />`,
     `<meta property="og:title" content="${esc(m.title)}" />`,
     `<meta property="og:description" content="${esc(m.description)}" />`,
     `<meta property="og:url" content="${esc(m.canonical)}" />`,
@@ -369,10 +369,64 @@ async function sitemap(res: any) {
     .setHeader('Cache-Control', 'public, s-maxage=86400, stale-while-revalidate=172800').send(xml);
 }
 
+// ---------- The platform's own domain ----------
+// The same code runs as a second Vercel project for the multi-trade platform. Its domain is listed in
+// VITE_PARENT_HOSTS; on that domain the home page and sitemap describe the platform, and the
+// switchgear-only pages (categories, brands, shop listings) forward to SwitchgearShop.
+const PARENT_HOSTS = (process.env.VITE_PARENT_HOSTS || '').split(',').map(h => h.trim().toLowerCase()).filter(Boolean);
+const PARENT_NAME = (process.env.VITE_PARENT_BRAND_NAME || '').trim() || 'Building Procurement Platform';
+const PARENT_TAGLINE = (process.env.VITE_PARENT_BRAND_TAGLINE || '').trim() || 'One procurement network for the whole building lifecycle';
+const SHOP_URL = (process.env.VITE_SHOP_URL || 'https://www.switchgearshop.in').replace(/\/$/, '');
+const reqHost = (req: any) => String(req.headers['x-forwarded-host'] || req.headers.host || '').toLowerCase().split(':')[0];
+const isPlatform = (req: any) => PARENT_HOSTS.includes(reqHost(req));
+
+function redirect(res: any, to: string) {
+  res.status(301).setHeader('Location', to).setHeader('Cache-Control', 'public, s-maxage=86400').end();
+}
+
+async function platformHome(req: any, res: any) {
+  const origin = `https://${reqHost(req)}`;
+  let links = '';
+  try {
+    const r = await rest('verticals', { select: 'code,name,description', status: 'eq.live', order: 'sort_order.asc' });
+    const vs: any[] = await r.json();
+    links = `<ul>${vs.map(v => `<li><a href="/platform/${esc(v.code)}">${esc(v.name)}</a>${v.description ? ` — ${esc(v.description)}` : ''}</li>`).join('')}</ul>`;
+  } catch { /* optional */ }
+  const body = `<main style="font-family:system-ui,sans-serif;max-width:960px;margin:0 auto;padding:24px">
+<h1>${esc(PARENT_NAME)}</h1><p>${esc(PARENT_TAGLINE)}</p>${links}
+<p><a href="/buyer/projects">Projects &amp; BOQs</a> · <a href="/register?role=seller">Sell with us</a> · <a href="${esc(SHOP_URL)}">Electrical at SwitchgearShop</a></p>
+</main>`;
+  send(res, 200, render(await getTemplate(req), {
+    title: `${PARENT_NAME} — ${PARENT_TAGLINE}`, description: PARENT_TAGLINE, canonical: origin + '/', siteName: PARENT_NAME,
+    image: `${origin}/icon-512.png`,
+    jsonLd: [{ '@context': 'https://schema.org', '@type': 'Organization', name: PARENT_NAME, url: origin + '/' }], body,
+  }));
+}
+
+async function platformSitemap(req: any, res: any) {
+  const origin = `https://${reqHost(req)}`;
+  const urls = [origin + '/'];
+  try {
+    const r = await rest('verticals', { select: 'code', status: 'eq.live' });
+    for (const v of await r.json() as any[]) urls.push(`${origin}/platform/${v.code}`);
+  } catch { /* optional */ }
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
+    urls.map(u => `<url><loc>${esc(u)}</loc></url>`).join('\n') + `\n</urlset>`;
+  res.status(200).setHeader('Content-Type', 'application/xml; charset=utf-8').setHeader('Cache-Control', 'public, s-maxage=86400').send(xml);
+}
+
 export default async function handler(req: any, res: any) {
   try {
     const type = String(req.query.type || '');
     const slug = String(req.query.slug || '');
+    if (isPlatform(req)) {
+      if (type === 'sitemap') return await platformSitemap(req, res);
+      if (type === 'static' && String(req.query.path || '/') === '/') return await platformHome(req, res);
+      if (type === 'static') return redirect(res, SHOP_URL + String(req.query.path || '/'));
+      if (type === 'category') return redirect(res, `${SHOP_URL}/categories/${encodeURIComponent(slug)}`);
+      if (type === 'brand') return redirect(res, `${SHOP_URL}/brands/${encodeURIComponent(slug)}${req.query.cat ? '/' + encodeURIComponent(String(req.query.cat)) : ''}`);
+      // product pages are shared: non-electrical products are sold on the platform too
+    }
     if (type === 'sitemap') return await sitemap(res);
     if (type === 'product') return await productPage(req, res, slug);
     if (type === 'category') return await categoryPage(req, res, slug);

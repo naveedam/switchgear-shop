@@ -1,3 +1,5 @@
+import SmartLink from '@/components/brand/SmartLink';
+import { PLATFORM_URL } from '@/config/brand';
 import Logo from '@/components/brand/Logo';
 import React from 'react';
 import { Link } from 'react-router-dom';
@@ -29,17 +31,17 @@ const Footer: React.FC = () => {
                 { to: '/', label: 'Home' },
                 { to: '/products', label: 'Products' },
                 { to: '/categories', label: 'Categories' },
-                { to: '/platform', label: 'All trades' },
+                { to: PLATFORM_URL || '/platform', label: 'All trades' },
                 { to: '/sellers', label: 'Sellers' },
                 { to: '/contact', label: 'Contact Us' },
               ].map((link) => (
                 <li key={link.to}>
-                  <Link 
-                    to={link.to} 
+                  <SmartLink
+                    to={link.to}
                     className="text-primary-foreground/70 hover:text-primary-foreground transition-colors"
                   >
                     {link.label}
-                  </Link>
+                  </SmartLink>
                 </li>
               ))}
             </ul>
