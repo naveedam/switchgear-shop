@@ -2,7 +2,7 @@
 import React, { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Plus, Search, PackagePlus } from 'lucide-react';
+import { Plus, Search, PackagePlus, FileSpreadsheet } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -98,7 +98,10 @@ const SellerOffers: React.FC = () => {
           <h1 className="text-2xl font-semibold">Catalogue & prices</h1>
           <p className="text-muted-foreground">Sell products already in the catalogue at your price, or list new ones.</p>
         </div>
+        <div className="flex flex-wrap gap-2">
+          <Button asChild variant="outline"><Link to="/seller/products/bulk-upload"><FileSpreadsheet className="mr-1 h-4 w-4" />Bulk upload</Link></Button>
         <Button asChild><Link to="/seller/products/new-item"><PackagePlus className="mr-1 h-4 w-4" />List a new product</Link></Button>
+        </div>
       </div>
 
       <Tabs value={tab} onValueChange={(v) => setParams({ tab: v })}>

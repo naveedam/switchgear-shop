@@ -11,6 +11,7 @@ const CommunitiesManagePage = lazy(() => import('./pages/workspace/CommunitiesMa
 const AdminOrganisations = lazy(() => import('./pages/admin/AdminOrganisations'));
 const SellerOffers = lazy(() => import('./pages/seller/SellerOffers'));
 const SellerNewProduct = lazy(() => import('./pages/seller/SellerNewProduct'));
+const SellerBulkUpload = lazy(() => import('./pages/seller/SellerBulkUpload'));
 const AdminProductSubmissions = lazy(() => import('./pages/admin/AdminProductSubmissions'));
 const OnboardingPage = lazy(() => import('./pages/workspace/OnboardingPage'));
 const WorkspacePage = lazy(() => import('./pages/workspace/WorkspacePage'));
@@ -301,6 +302,7 @@ function App() {
             <Route path="products" element={<SellerProducts />} />
             <Route path="offers" element={<SellerOffers />} />
             <Route path="products/new-item" element={<SellerNewProduct />} />
+            <Route path="products/bulk-upload" element={<SellerBulkUpload />} />
             <Route path="inventory" element={<SellerInventory />} />
             <Route path="orders" element={<SellerOrders />} />
             <Route path="invoices" element={<SellerInvoices />} />

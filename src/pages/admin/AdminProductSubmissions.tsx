@@ -45,6 +45,32 @@ const AdminProductSubmissions: React.FC = () => {
     },
   });
 
+  const batches = useQuery({
+    enabled: status === 'pending',
+    queryKey: ['admin-batches'],
+    queryFn: async (): Promise<{ batch_id: string; supplier: string; category: string; file_name: string | null; created_at: string; pending: number }[]> => {
+      const { data, error } = await db.rpc('pending_batches');
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+  const [approving, setApproving] = useState('');
+  const approveBatch = async (id: string, count: number) => {
+    if (!window.confirm(`Approve and publish all ${count} products in this upload? Check a few of them below first.`)) return;
+    setApproving(id);
+    const { data, error } = await db.rpc('review_batch', { p_batch: id, p_note: null });
+    setApproving('');
+    if (error) return toast({ title: 'Not done', description: error.message, variant: 'destructive' });
+    const failed = (data?.failed ?? []) as { name: string; error: string }[];
+    toast({
+      title: `${data?.approved ?? 0} products published`,
+      description: failed.length ? `${failed.length} left waiting: ${failed.slice(0, 3).map((f) => `${f.name} (${f.error})`).join('; ')}` : undefined,
+      variant: failed.length ? 'destructive' : undefined,
+    });
+    qc.invalidateQueries({ queryKey: ['admin-submissions'] });
+    qc.invalidateQueries({ queryKey: ['admin-batches'] });
+  };
+
   const review = async (s: Sub, approve: boolean) => {
     const note = notes[s.id]?.trim() || null;
     if (!approve && !note) return toast({ title: 'Add a note so the supplier knows what to fix', variant: 'destructive' });
@@ -52,6 +78,7 @@ const AdminProductSubmissions: React.FC = () => {
     if (error) return toast({ title: 'Not done', description: error.message, variant: 'destructive' });
     toast({ title: approve ? 'Approved and published' : 'Sent back to supplier', description: s.name });
     qc.invalidateQueries({ queryKey: ['admin-submissions'] });
+    qc.invalidateQueries({ queryKey: ['admin-batches'] });
   };
 
   return (
@@ -71,6 +98,25 @@ const AdminProductSubmissions: React.FC = () => {
           </SelectContent>
         </Select>
       </div>
+
+      {status === 'pending' && !!batches.data?.length && (
+        <Card>
+          <CardHeader><CardTitle className="text-lg">Bulk uploads waiting</CardTitle></CardHeader>
+          <CardContent className="divide-y">
+            {batches.data.map((b) => (
+              <div key={b.batch_id} className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
+                <div>
+                  <p className="font-medium">{b.supplier} — {b.category}</p>
+                  <p className="text-sm text-muted-foreground">{b.file_name ?? 'Upload'} · {new Date(b.created_at).toLocaleDateString('en-IN')} · {b.pending} waiting</p>
+                </div>
+                <Button size="sm" disabled={approving === b.batch_id} onClick={() => approveBatch(b.batch_id, Number(b.pending))}>
+                  {approving === b.batch_id ? 'Publishing…' : `Approve all ${b.pending}`}
+                </Button>
+              </div>
+            ))}
+          </CardContent>
+        </Card>
+      )}
 
       {subs.isLoading && <p className="text-muted-foreground">Loading…</p>}
       {subs.data?.length === 0 && <p className="text-muted-foreground">Nothing here.</p>}
