@@ -35,3 +35,6 @@ verify_jwt = false
 [functions.whatsapp-dispatch]
 # Invoked by pg_cron with the service role key; checked inside.
 verify_jwt = true
+
+[functions.ai-assist]
+verify_jwt = true

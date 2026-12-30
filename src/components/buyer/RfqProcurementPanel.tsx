@@ -12,6 +12,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '
 import { useToast } from '@/hooks/use-toast';
 import { db } from '@/hooks/useWorkspace';
 import { cn } from '@/lib/utils';
+import { QuoteSummary } from '@/components/ai/AiAssist';
 
 export interface PanelSelection { quoteItemId: string; quoteId: string; sellerId: string; rfqItemId: string; price: number }
 
@@ -189,6 +190,7 @@ const RfqProcurementPanel: React.FC<{
           </div>
         </CardHeader>
         <CardContent className="space-y-6">
+          {(totals.data?.length ?? 0) > 0 && <QuoteSummary rfqId={rfqId} quotes={totals.data!.length} />}
           {(totals.data?.length ?? 0) > 0 && (
             <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
               {totals.data!.map((t, i) => (

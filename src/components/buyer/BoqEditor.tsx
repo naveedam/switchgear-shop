@@ -9,6 +9,7 @@ import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useToast } from '@/hooks/use-toast';
 import { db } from '@/hooks/useWorkspace';
+import { BoqMatchButton } from '@/components/ai/AiAssist';
 
 export interface BoqLine {
   id: string; project_id: string; line_no: number | null; section: string | null; item_code: string | null; description: string;
@@ -220,6 +221,7 @@ const BoqEditor: React.FC<{ projectId: string; lines: BoqLine[]; onChanged: () =
           <Button size="sm" variant="outline" onClick={() => fileRef.current?.click()}><Upload className="mr-1 h-4 w-4" />Import Excel</Button>
           <Button size="sm" variant="outline" onClick={() => exportXlsx(false)} disabled={!sorted.length}><Download className="mr-1 h-4 w-4" />Export</Button>
           <Button size="sm" variant="ghost" onClick={() => exportXlsx(true)}><FileSpreadsheet className="mr-1 h-4 w-4" />Template</Button>
+          <BoqMatchButton projectId={projectId} unlinked={sorted.length - linkedCount} onLinked={onChanged} />
         </div>
       </div>
 

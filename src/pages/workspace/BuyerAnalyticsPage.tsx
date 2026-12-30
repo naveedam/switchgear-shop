@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { db } from '@/hooks/useWorkspace';
 import { usePageMeta } from '@/hooks/usePageMeta';
+import { ReorderCard } from '@/components/ai/AiAssist';
 import { Kpis, MonthChart, PeriodSelect, RankList, inr, inrShort } from '@/components/analytics/Dashboard';
 
 const BuyerAnalyticsPage: React.FC = () => {
@@ -18,6 +19,7 @@ const BuyerAnalyticsPage: React.FC = () => {
           <p className="text-muted-foreground">What your team has bought, from whom, and for which sites. Cancelled orders are left out.</p></div>
         <PeriodSelect value={months} onChange={setMonths} />
       </div>
+      <ReorderCard />
       {q.isLoading && <p className="text-muted-foreground">Loading…</p>}
       {q.error && <p className="text-destructive">{(q.error as Error).message}</p>}
       {d && (<>

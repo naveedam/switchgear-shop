@@ -172,3 +172,5 @@ REVOKE ALL ON FUNCTION public.brand_service_for(uuid), public.admin_set_brand_se
        FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.brand_service_for(uuid), public.admin_set_brand_service(uuid, jsonb),
       public.buyer_analytics(int), public.seller_analytics(int), public.platform_analytics(int) TO authenticated;
+-- Supabase also grants authenticated directly; the two helpers are internal only.
+REVOKE EXECUTE ON FUNCTION public.product_trade(uuid), public.analytics_buyer_scope() FROM authenticated;
