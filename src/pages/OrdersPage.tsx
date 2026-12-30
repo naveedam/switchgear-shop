@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import DeliveriesPanel from '@/components/fulfilment/DeliveriesPanel';
 import ReturnsPanel from '@/components/fulfilment/ReturnsPanel';
+import InstallationPanel from '@/components/fulfilment/InstallationPanel';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -336,6 +337,7 @@ const OrdersPage: React.FC = () => {
                             <div className="space-y-3">
                               <DeliveriesPanel sellerOrderId={sellerOrder.id} role="buyer" />
                               <ReturnsPanel sellerOrderId={sellerOrder.id} role="buyer" />
+                              <InstallationPanel sellerOrderId={sellerOrder.id} role="buyer" />
                             </div>
                           )}
                           <div className="flex items-center gap-4 text-xs text-muted-foreground">

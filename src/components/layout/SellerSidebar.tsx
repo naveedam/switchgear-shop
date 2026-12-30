@@ -15,7 +15,8 @@ import {
   BadgePercent,
   Tags,
   Boxes,
-  Undo2
+  Undo2,
+  Wrench
 } from 'lucide-react';
 
 const menuItems = [
@@ -60,6 +61,11 @@ const menuItems = [
     name: 'Returns',
     href: '/seller/returns',
     icon: Undo2,
+  },
+  {
+    name: 'Installations',
+    href: '/seller/installations',
+    icon: Wrench,
   },
   {
     name: 'Invoices',
