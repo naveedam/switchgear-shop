@@ -34,7 +34,7 @@ serve(async (req) => {
       .eq("id", job_id);
 
     // Step 1: Fetch PDF from Supabase storage
-    const pdfUrl = "https://hdoefblcoavpzvfiiglm.supabase.co/storage/v1/object/public/product-images/" + storage_path;
+    const pdfUrl = `${Deno.env.get("SUPABASE_URL")}/storage/v1/object/public/product-images/` + storage_path;
     console.log("Fetching PDF:", pdfUrl);
     const pdfRes = await fetch(pdfUrl);
     if (!pdfRes.ok) throw new Error("Failed to fetch PDF: " + pdfRes.status);

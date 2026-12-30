@@ -1,0 +1,2 @@
+# Tables that stay in the old project (other applications). One per line.
+# Fill this in after the inventory run, or type them into the workflow box instead.
