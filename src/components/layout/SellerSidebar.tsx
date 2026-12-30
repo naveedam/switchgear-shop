@@ -13,7 +13,8 @@ import {
   Settings, 
   HelpCircle,
   BadgePercent,
-  Tags
+  Tags,
+  Boxes
 } from 'lucide-react';
 
 const menuItems = [
@@ -37,6 +38,11 @@ const menuItems = [
     name: 'Catalogue & prices',
     href: '/seller/offers',
     icon: Tags,
+  },
+  {
+    name: 'Stock',
+    href: '/seller/stock',
+    icon: Boxes,
   },
   {
     name: 'Pricing & Trust',
