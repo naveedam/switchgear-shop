@@ -86,7 +86,7 @@ const notFound = async (req: any, res: any) =>
 // ---------- Product ----------
 const PRODUCT_SELECT = 'id,name,sku,model_number,description,price,Images,category,hsn_code,tax_rate,series_name,' +
   'rated_current,pole_count,breaking_capacity,rated_voltage,rated_frequency,mounting_type,warranty_period,brands(name),' +
-  'stock_quantity,lead_time_days,dispatch_city,companies(name)';
+  'stock_quantity,lead_time_days,dispatch_city,companies(name),catalog_category_id';
 const PRODUCT_SELECT_FALLBACK = PRODUCT_SELECT.replace(',lead_time_days,dispatch_city', '');
 
 async function productPage(req: any, res: any, rawSlug: string) {
@@ -103,10 +103,16 @@ async function productPage(req: any, res: any, rawSlug: string) {
   if (!p?.id) return notFound(req, res);
 
   const path = productPath(p);
+  // Each product has one home: electrical trades on SwitchgearShop, every other trade on the platform.
+  const trade = await tradeOf(p.catalog_category_id);
+  const onPlatform = isPlatform(req);
+  if (trade?.platform && !onPlatform && PLATFORM_URL) return redirect(res, PLATFORM_URL + path);
+  if (trade && !trade.platform && onPlatform) return redirect(res, SHOP_URL + path);
   if (decodeURIComponent(`/products/${rawSlug}`) !== path) { // old UUID-only or stale slug -> 301
     res.status(301).setHeader('Location', path).setHeader('Cache-Control', 'public, s-maxage=86400').end();
     return;
   }
+  if (onPlatform || trade?.platform) return platformProductPage(req, res, p, path, trade);
 
   let images: string[] = [];
   try { images = Array.isArray(p.Images) ? p.Images : typeof p.Images === 'string' ? JSON.parse(p.Images) : []; } catch { images = []; }
@@ -397,22 +403,175 @@ async function platformHome(req: any, res: any) {
 <p><a href="/buyer/projects">Projects &amp; BOQs</a> · <a href="/register?role=seller">Sell with us</a> · <a href="${esc(SHOP_URL)}">Electrical at SwitchgearShop</a></p>
 </main>`;
   send(res, 200, render(await getTemplate(req), {
-    title: `${PARENT_NAME} — ${PARENT_TAGLINE}`, description: PARENT_TAGLINE, canonical: origin + '/', siteName: PARENT_NAME,
+    title: `${PARENT_NAME} — ${PARENT_TAGLINE}`,
+    description: clip(`${PARENT_TAGLINE}: building materials, finishes, interiors, kitchen & bath, MEP and facility supplies from verified suppliers. Build BOQs, compare quotes and buy across India.`, 158), canonical: origin + '/', siteName: PARENT_NAME,
     image: `${origin}/icon-512.png`,
-    jsonLd: [{ '@context': 'https://schema.org', '@type': 'Organization', name: PARENT_NAME, url: origin + '/' }], body,
+    jsonLd: [{ '@context': 'https://schema.org', '@type': 'Organization', name: PARENT_NAME, url: origin + '/', logo: `${origin}/icon-512.png`,
+               sameAs: [SHOP_URL + '/'] },
+             { '@context': 'https://schema.org', '@type': 'WebSite', name: PARENT_NAME, url: origin + '/' }], body,
   }));
 }
 
 async function platformSitemap(req: any, res: any) {
   const origin = `https://${reqHost(req)}`;
-  const urls = [origin + '/'];
+  const urls: { loc: string; lastmod?: string }[] = [{ loc: origin + '/' }, { loc: origin + '/platform/products' }];
   try {
-    const r = await rest('verticals', { select: 'code', status: 'eq.live' });
-    for (const v of await r.json() as any[]) urls.push(`${origin}/platform/${v.code}`);
-  } catch { /* optional */ }
+    const own = await platformVerticals();
+    for (const v of own) urls.push({ loc: `${origin}/platform/${v.code}` });
+    const codes = own.map(v => v.code);
+    if (codes.length) {
+      const r = await rest('catalog_category_tree', { select: 'id,product_count', vertical_code: `in.(${codes.join(',')})`,
+        status: 'eq.active', product_count: 'gt.0', limit: '5000' });
+      const cats: any[] = await r.json();
+      for (const c of cats) urls.push({ loc: `${origin}/platform/c/${c.id}` });
+      const ids = new Set(cats.map(c => c.id));
+      for (let offset = 0, page = 0; page < 20; page++, offset += 1000) {
+        const pr = await rest('products', { select: 'id,name,updated_at,catalog_category_id', status: 'eq.active',
+          category: 'is.null', catalog_category_id: 'not.is.null', order: 'id.asc', limit: '1000', offset: String(offset) });
+        const rows: any[] = await pr.json();
+        for (const p of rows) if (ids.has(p.catalog_category_id))
+          urls.push({ loc: origin + productPath(p), lastmod: p.updated_at ? String(p.updated_at).slice(0, 10) : undefined });
+        if (rows.length < 1000) break;
+      }
+    }
+  } catch { /* partial sitemap is better than none */ }
   const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
-    urls.map(u => `<url><loc>${esc(u)}</loc></url>`).join('\n') + `\n</urlset>`;
+    urls.map(u => `<url><loc>${esc(u.loc)}</loc>${u.lastmod ? `<lastmod>${u.lastmod}</lastmod>` : ''}</url>`).join('\n') + `\n</urlset>`;
   res.status(200).setHeader('Content-Type', 'application/xml; charset=utf-8').setHeader('Cache-Control', 'public, s-maxage=86400').send(xml);
+}
+
+// ---------- robots.txt (per site, so each points at its own sitemap) ----------
+function robots(res: any, origin: string) {
+  const txt = ['User-agent: *', 'Allow: /',
+    ...['/admin', '/seller/', '/buyer/', '/workspace', '/cart', '/checkout', '/order-success', '/login', '/register',
+        '/forgot-password', '/reset-password', '/profile', '/orders', '/warranties', '/seed-catalog-2'].map(d => `Disallow: ${d}`),
+    '', `Sitemap: ${origin}/sitemap.xml`, ''].join('\n');
+  res.status(200).setHeader('Content-Type', 'text/plain; charset=utf-8').setHeader('Cache-Control', 'public, s-maxage=86400').send(txt);
+}
+
+// ---------- Platform pages (server-rendered for search engines) ----------
+const PLATFORM_URL = (process.env.VITE_PLATFORM_URL || '').replace(/\/$/, '');
+
+async function platformVerticals(): Promise<{ code: string; name: string; description: string | null }[]> {
+  const r = await rest('verticals', { select: 'code,name,description,brand_name', status: 'eq.live', order: 'sort_order.asc' });
+  return ((await r.json()) as any[]).filter(v => !v.brand_name);
+}
+
+async function tradeOf(catId: string | null): Promise<{ platform: boolean; code: string; vertical: string; catId: string; catName: string } | null> {
+  if (!catId) return null;
+  try {
+    const r = await rest('catalog_category_tree', { select: 'id,name,vertical_code,vertical_name', id: `eq.${catId}` });
+    const c = ((await r.json()) as any[])[0];
+    if (!c) return null;
+    const v = ((await (await rest('verticals', { select: 'brand_name', code: `eq.${c.vertical_code}` })).json()) as any[])[0];
+    return { platform: !v?.brand_name, code: c.vertical_code, vertical: c.vertical_name, catId: c.id, catName: c.name };
+  } catch { return null; }
+}
+
+const pMain = (inner: string) => `<main style="font-family:system-ui,sans-serif;max-width:960px;margin:0 auto;padding:24px">${inner}</main>`;
+const crumbs = (origin: string, items: [string, string][]) => ({
+  '@context': 'https://schema.org', '@type': 'BreadcrumbList',
+  itemListElement: [[PARENT_NAME, '/'] as [string, string], ...items].map(([name, path], i) => ({ '@type': 'ListItem', position: i + 1, name, item: origin + path })),
+});
+const pageFor = (origin: string, extra: Partial<PageMeta> & { title: string; description: string; canonical: string; body: string }): PageMeta =>
+  ({ siteName: PARENT_NAME, image: `${origin}/icon-512.png`, ...extra });
+
+async function platformProductPage(req: any, res: any, p: any, path: string, trade: any) {
+  const origin = isPlatform(req) ? `https://${reqHost(req)}` : (PLATFORM_URL || `https://${reqHost(req)}`);
+  const canonical = origin + path;
+  const brand = p.brands?.name as string | undefined;
+  const name = cleanName(p.name);
+  const price = Number(p.price);
+  const sample = p.companies?.name === 'Buildora Catalogue' || Number(p.stock_quantity ?? 0) <= 0;
+  const title = clip(`${name}${brand && !name.toLowerCase().includes(brand.toLowerCase()) ? ' – ' + brand : ''} | ${PARENT_NAME}`, 70);
+  const description = clip(`${name}${trade ? ` in ${trade.catName}` : ''}. Compare suppliers, add it to your BOQ and request quotes on ${PARENT_NAME}.`, 158);
+  const jsonLd: object[] = [
+    { '@context': 'https://schema.org', '@type': 'Product', name, ...(p.sku ? { sku: p.sku } : {}),
+      ...(brand ? { brand: { '@type': 'Brand', name: brand } } : {}), ...(trade ? { category: trade.catName } : {}),
+      // Catalogue listings carry an indicative price only, so no Offer (avoids misleading price snippets).
+      ...(!sample && price > 0 ? { offers: { '@type': 'Offer', url: canonical, priceCurrency: 'INR', price: price.toFixed(2),
+          availability: 'https://schema.org/InStock', itemCondition: 'https://schema.org/NewCondition' } } : {}) },
+    crumbs(origin, [
+      ...(trade ? [[trade.vertical, `/platform/${trade.code}`], [trade.catName, `/platform/c/${trade.catId}`]] as [string, string][] : []),
+      [name, path]]),
+  ];
+  const body = pMain(`<nav><a href="/">${esc(PARENT_NAME)}</a>${trade ? ` › <a href="/platform/${esc(trade.code)}">${esc(trade.vertical)}</a> › <a href="/platform/c/${esc(trade.catId)}">${esc(trade.catName)}</a>` : ''}</nav>
+<h1>${esc(name)}</h1>${brand ? `<p>Brand: ${esc(brand)}</p>` : ''}${p.description ? `<p>${esc(p.description)}</p>` : ''}
+${price > 0 ? `<p>${sample ? 'Indicative MRP' : 'Price'}: ₹${esc(price.toLocaleString('en-IN'))}</p>` : ''}
+<p><a href="/platform/products">All products</a> · <a href="/buyer/projects">Add to a BOQ and request quotes</a></p>`);
+  send(res, 200, render(await getTemplate(req), pageFor(origin, { title, description, canonical, jsonLd, body, ogType: 'product' })));
+}
+
+async function platformProductsPage(req: any, res: any) {
+  const origin = `https://${reqHost(req)}`;
+  const vs = await platformVerticals();
+  const r = await rest('catalog_category_tree', { select: 'id,name,vertical_code,depth,product_count', depth: 'lte.1', status: 'eq.active',
+    product_count: 'gt.0', vertical_code: `in.(${vs.map(v => v.code).join(',') || 'none'})`, order: 'sort_order.asc', limit: '3000' });
+  const cats: any[] = await r.json();
+  const sections = vs.map(v => {
+    const cs = cats.filter(c => c.vertical_code === v.code && c.depth === 0);
+    if (!cs.length) return '';
+    return `<h2><a href="/platform/${esc(v.code)}">${esc(v.name)}</a></h2><ul>${cs.map(c => `<li><a href="/platform/c/${esc(c.id)}">${esc(c.name)}</a> (${c.product_count})</li>`).join('')}</ul>`;
+  }).join('');
+  send(res, 200, render(await getTemplate(req), pageFor(origin, {
+    title: `All products – building materials, fit-out and facilities | ${PARENT_NAME}`,
+    description: clip(`Browse ${vs.map(v => v.name.toLowerCase()).join(', ')} from verified suppliers. Filter by specification, build BOQs and request quotes.`, 158),
+    canonical: origin + '/platform/products', jsonLd: [crumbs(origin, [['All products', '/platform/products']])],
+    body: pMain(`<h1>All products</h1>${sections}<p><a href="${esc(SHOP_URL)}">Electrical, automation and cables at SwitchgearShop</a></p>`),
+  })));
+}
+
+async function platformVerticalPage(req: any, res: any, code: string) {
+  const origin = `https://${reqHost(req)}`;
+  const v = (await platformVerticals()).find(x => x.code === code);
+  if (!v) return notFound(req, res);
+  const r = await rest('catalog_category_tree', { select: 'id,name,parent_id,depth,product_count', vertical_code: `eq.${code}`,
+    status: 'eq.active', depth: 'lte.1', order: 'sort_order.asc', limit: '2000' });
+  const cats: any[] = await r.json();
+  const roots = cats.filter(c => c.depth === 0);
+  const list = roots.map(c => {
+    const kids = cats.filter(k => k.parent_id === c.id && k.product_count > 0);
+    const link = c.product_count > 0 ? `<a href="/platform/c/${esc(c.id)}">${esc(c.name)}</a>` : esc(c.name);
+    return `<li>${link}${kids.length ? `<ul>${kids.map(k => `<li><a href="/platform/c/${esc(k.id)}">${esc(k.name)}</a></li>`).join('')}</ul>` : ''}</li>`;
+  }).join('');
+  const total = roots.reduce((n, c) => n + Number(c.product_count || 0), 0);
+  send(res, 200, render(await getTemplate(req), pageFor(origin, {
+    title: clip(`${v.name} – buy online in India | ${PARENT_NAME}`, 70),
+    description: clip(`${v.description || v.name}. ${total} products from verified suppliers; compare, build BOQs and request quotes on ${PARENT_NAME}.`, 158),
+    canonical: `${origin}/platform/${code}`,
+    jsonLd: [crumbs(origin, [[v.name, `/platform/${code}`]]),
+      { '@context': 'https://schema.org', '@type': 'CollectionPage', name: v.name, url: `${origin}/platform/${code}` }],
+    body: pMain(`<nav><a href="/">${esc(PARENT_NAME)}</a> › ${esc(v.name)}</nav><h1>${esc(v.name)}</h1><p>${esc(v.description || '')}</p><ul>${list}</ul>`),
+  })));
+}
+
+async function platformCategoryPage(req: any, res: any, id: string) {
+  const origin = `https://${reqHost(req)}`;
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return notFound(req, res);
+  const c = ((await (await rest('catalog_category_tree', { select: 'id,name,path,vertical_code,vertical_name,product_count,name_path', id: `eq.${id}` })).json()) as any[])[0];
+  if (!c) return notFound(req, res);
+  const v = (await platformVerticals()).find(x => x.code === c.vertical_code);
+  if (!v) return redirect(res, SHOP_URL + '/categories');   // electrical categories live on SwitchgearShop
+  const sub: any[] = await (await rest('catalog_category_tree', { select: 'id,name,depth,product_count', vertical_code: `eq.${c.vertical_code}`,
+    path: `like.${c.path}/*`, status: 'eq.active', limit: '500' })).json();
+  const ids = [c.id, ...sub.map(s => s.id)];
+  const prods: any[] = await (await rest('products', { select: 'id,name,brands(name)', status: 'eq.active',
+    catalog_category_id: `in.(${ids.join(',')})`, order: 'name.asc', limit: '60' })).json();
+  const canonical = `${origin}/platform/c/${c.id}`;
+  const children = sub.filter(s => s.depth === (sub.reduce((m, x) => Math.min(m, x.depth), 99)) && s.product_count > 0);
+  const brands = [...new Set(prods.map(p => p.brands?.name).filter(Boolean))].slice(0, 6);
+  send(res, 200, render(await getTemplate(req), pageFor(origin, {
+    title: clip(`${c.name} – ${v.name} | ${PARENT_NAME}`, 70),
+    description: clip(`Buy ${c.name.toLowerCase()} online${brands.length ? ` from ${brands.join(', ')}` : ''}. ${c.product_count} products; compare specifications and request quotes from verified suppliers.`, 158),
+    canonical,
+    jsonLd: [crumbs(origin, [[v.name, `/platform/${v.code}`], [c.name, `/platform/c/${c.id}`]]),
+      { '@context': 'https://schema.org', '@type': 'CollectionPage', name: c.name, url: canonical,
+        mainEntity: { '@type': 'ItemList', itemListElement: prods.slice(0, 30).map((p, i) => ({ '@type': 'ListItem', position: i + 1, url: origin + productPath(p), name: cleanName(p.name) })) } }],
+    body: pMain(`<nav><a href="/">${esc(PARENT_NAME)}</a> › <a href="/platform/${esc(v.code)}">${esc(v.name)}</a> › ${esc(c.name)}</nav>
+<h1>${esc(c.name)}</h1>
+${children.length ? `<h2>Categories</h2><ul>${children.map(s => `<li><a href="/platform/c/${esc(s.id)}">${esc(s.name)}</a></li>`).join('')}</ul>` : ''}
+<h2>Products</h2><ul>${prods.map(p => `<li><a href="${esc(productPath(p))}">${esc(cleanName(p.name))}</a></li>`).join('')}</ul>`),
+  })));
 }
 
 export default async function handler(req: any, res: any) {
@@ -422,10 +581,21 @@ export default async function handler(req: any, res: any) {
     if (isPlatform(req)) {
       if (type === 'sitemap') return await platformSitemap(req, res);
       if (type === 'static' && String(req.query.path || '/') === '/') return await platformHome(req, res);
+      if (type === 'static' && /^\/(products|categories)$/.test(String(req.query.path))) return redirect(res, '/platform/products');
       if (type === 'static') return redirect(res, SHOP_URL + String(req.query.path || '/'));
+      if (type === 'robots') return robots(res, `https://${reqHost(req)}`);
+      if (type === 'platform-products') return await platformProductsPage(req, res);
+      if (type === 'platform-vertical') return await platformVerticalPage(req, res, slug);
+      if (type === 'platform-category') return await platformCategoryPage(req, res, slug);
       if (type === 'category') return redirect(res, `${SHOP_URL}/categories/${encodeURIComponent(slug)}`);
       if (type === 'brand') return redirect(res, `${SHOP_URL}/brands/${encodeURIComponent(slug)}${req.query.cat ? '/' + encodeURIComponent(String(req.query.cat)) : ''}`);
       // product pages are shared: non-electrical products are sold on the platform too
+    }
+    if (type === 'robots') return robots(res, SITE);
+    if (type.startsWith('platform')) {  // platform pages live on the platform's own site
+      const rest_ = String(req.query.path || '');
+      if (PLATFORM_URL) return redirect(res, PLATFORM_URL + rest_);
+      return send(res, 200, await getTemplate(req), 'public, s-maxage=300');
     }
     if (type === 'sitemap') return await sitemap(res);
     if (type === 'product') return await productPage(req, res, slug);

@@ -1,6 +1,22 @@
 {
   "rewrites": [
     {
+      "source": "/robots.txt",
+      "destination": "/api/seo?type=robots"
+    },
+    {
+      "source": "/platform/products",
+      "destination": "/api/seo?type=platform-products&path=/platform/products"
+    },
+    {
+      "source": "/platform/c/:id",
+      "destination": "/api/seo?type=platform-category&slug=:id&path=/platform/c/:id"
+    },
+    {
+      "source": "/platform/:code",
+      "destination": "/api/seo?type=platform-vertical&slug=:code&path=/platform/:code"
+    },
+    {
       "source": "/sitemap.xml",
       "destination": "/api/seo?type=sitemap"
     },
