@@ -28,6 +28,7 @@ export function applyParentBranding() {
         SHOP_NAME.lastIndex = 0;
       });
   };
+  document.documentElement.classList.add('theme-buildora');
   // Platform's own tab icon, phone icon and install manifest (files in public/buildora/).
   const setLink = (rel: string, href: string, type?: string) => {
     document.head.querySelectorAll<HTMLLinkElement>(`link[rel="${rel}"]`).forEach((l) => l.remove());

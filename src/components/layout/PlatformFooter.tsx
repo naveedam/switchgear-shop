@@ -5,7 +5,7 @@ import { PARENT_BRAND, PARENT_CONTACT, VERTICAL_BRAND } from '@/config/brand';
 
 /** Footer used on the platform's own domain. Contact details come from Vercel settings. */
 const PlatformFooter: React.FC = () => (
-  <footer className="bg-primary text-primary-foreground">
+  <footer className="bg-[#14231C] text-white">
     <div className="container-wide grid gap-10 py-12 md:grid-cols-3">
       <div>
         <Link to="/" className="mb-4 inline-block"><Logo inverted /></Link>
