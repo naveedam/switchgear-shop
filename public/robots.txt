@@ -1,17 +1,1 @@
-User-agent: *
-Allow: /
-Disallow: /admin
-Disallow: /seller/
-Disallow: /buyer/
-Disallow: /cart
-Disallow: /checkout
-Disallow: /order-success
-Disallow: /login
-Disallow: /register
-Disallow: /forgot-password
-Disallow: /reset-password
-Disallow: /profile
-Disallow: /orders
-Disallow: /seed-catalog-2
 
-Sitemap: https://www.switchgearshop.in/sitemap.xml
