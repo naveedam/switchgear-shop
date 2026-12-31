@@ -71,6 +71,9 @@ const SellerAnalytics = lazy(() => import('./pages/seller/SellerAnalytics'));
 const BuyerAnalyticsPage = lazy(() => import('./pages/workspace/BuyerAnalyticsPage'));
 const AdminMarketplace = lazy(() => import('./pages/admin/AdminMarketplace'));
 const AdminBrandService = lazy(() => import('./pages/admin/AdminBrandService'));
+const AdminCredit = lazy(() => import('./pages/admin/AdminCredit'));
+const SellerSettings = lazy(() => import('./pages/seller/SellerSettings'));
+const CreditTermsPage = lazy(() => import('./pages/workspace/CreditTermsPage'));
 const AdminProductRequests = lazy(() => import('./pages/admin/AdminProductRequests'));
 const ProfilePage = lazy(() => import('./pages/ProfilePage'));
 const OrdersPage = lazy(() => import('./pages/OrdersPage'));
@@ -166,6 +169,7 @@ function App() {
             <Route path="workspace/sites" element={<ProtectedRoute><SitesPage /></ProtectedRoute>} />
             <Route path="workspace/purchase-orders" element={<ProtectedRoute><PurchaseOrdersPage /></ProtectedRoute>} />
             <Route path="workspace/analytics" element={<ProtectedRoute><BuyerAnalyticsPage /></ProtectedRoute>} />
+            <Route path="workspace/credit" element={<ProtectedRoute><CreditTermsPage /></ProtectedRoute>} />
             <Route path="workspace/communities" element={<ProtectedRoute><CommunitiesManagePage /></ProtectedRoute>} />
             <Route path="communities/:slug" element={<CommunityPage />} />
             <Route path="account/team" element={
@@ -299,6 +303,7 @@ function App() {
             <Route path="analytics" element={<AdminAnalytics />} />
             <Route path="marketplace" element={<AdminMarketplace />} />
             <Route path="brand-service" element={<AdminBrandService />} />
+            <Route path="credit" element={<AdminCredit />} />
             <Route path="settings" element={<AdminSettings />} />
             <Route path="permissions" element={<AdminPermissions />} />
             <Route path="reports" element={<AdminReports />} />
@@ -335,6 +340,7 @@ function App() {
             <Route path="settlements" element={<SellerSettlements />} />
             <Route path="pricing" element={<SellerPricingTrust />} />
             <Route path="rfqs" element={<SellerRfqsPage />} />
+            <Route path="settings" element={<SellerSettings />} />
             <Route path="rfq/:rfqId/quote" element={<SellerQuotePage />} />
           </Route>
 

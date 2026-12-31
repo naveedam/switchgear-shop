@@ -141,6 +141,11 @@ const menuItems = [
     icon: BarChart,
   },
   {
+    name: 'Credit terms',
+    href: '/admin/credit',
+    icon: Settings,
+  },
+  {
     name: 'Brand service',
     href: '/admin/brand-service',
     icon: Settings,
