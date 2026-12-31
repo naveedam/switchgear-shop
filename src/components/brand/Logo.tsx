@@ -14,10 +14,23 @@ export const LogoMark: React.FC<{ className?: string; inverted?: boolean }> = ({
   </svg>
 );
 
+/** Buildora mark: a B built from blocks (column, base slab) with the amber "now" circle as its upper bowl. */
+export const BuildoraMark: React.FC<{ className?: string; inverted?: boolean }> = ({ className, inverted }) => {
+  const block = inverted ? '#3FBF8F' : '#1F7A5C';
+  return (
+    <svg viewBox="0 0 120 150" className={cn('h-8 w-auto shrink-0', className)} aria-hidden="true" focusable="false">
+      <rect x="0" y="0" width="30" height="150" rx="5" fill={block} />
+      <circle cx="71" cy="33" r="33" fill="#F2A93B" />
+      <rect x="38" y="74" width="82" height="76" rx="5" fill={block} />
+    </svg>
+  );
+};
+
 /** Mark + wordmark. `inverted` for dark backgrounds (footer). */
 const Logo: React.FC<{ className?: string; inverted?: boolean }> = ({ className, inverted }) => isParentHost() ? (
-  <span className={cn('inline-flex items-center gap-2', className)}>
-    <span className="font-display text-xl font-bold tracking-tight leading-none">{PARENT_BRAND.name}</span>
+  <span className={cn('inline-flex items-center gap-2.5', className)}>
+    <BuildoraMark inverted={inverted} className="h-7" />
+    <span className={cn('font-display text-xl font-extrabold tracking-tight leading-none', inverted ? 'text-white' : 'text-[#14231C]')}>{PARENT_BRAND.name}</span>
   </span>
 ) : (
   <span className={cn('inline-flex items-center gap-2', className)}>

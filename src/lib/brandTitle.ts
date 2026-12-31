@@ -28,6 +28,17 @@ export function applyParentBranding() {
         SHOP_NAME.lastIndex = 0;
       });
   };
+  // Platform's own tab icon, phone icon and install manifest (files in public/buildora/).
+  const setLink = (rel: string, href: string, type?: string) => {
+    document.head.querySelectorAll<HTMLLinkElement>(`link[rel="${rel}"]`).forEach((l) => l.remove());
+    const l = document.createElement('link');
+    l.rel = rel; l.href = href; if (type) l.type = type;
+    document.head.appendChild(l);
+  };
+  setLink('icon', '/buildora/favicon.svg', 'image/svg+xml');
+  setLink('apple-touch-icon', '/buildora/apple-touch-icon.png');
+  setLink('manifest', '/buildora/site.webmanifest');
+  document.head.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#1F7A5C');
   fixTitle();
   fixMeta();
   const titleEl = document.head.querySelector('title');
