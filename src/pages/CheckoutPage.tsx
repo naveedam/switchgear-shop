@@ -1,4 +1,5 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { useCart } from "@/contexts/CartContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNavigate } from "react-router-dom";
@@ -29,7 +30,8 @@ const BANK_ACCOUNT = {
 const BANK_TRANSFER_ENABLED = Boolean(BANK_ACCOUNT.accountNumber && BANK_ACCOUNT.ifsc);
 const ONLINE_PAYMENTS_ENABLED = import.meta.env.VITE_RAZORPAY_ENABLED !== "false";
 
-type PaymentMethod = "razorpay" | "bank_transfer";
+type PaymentMethod = "razorpay" | "bank_transfer" | "credit_terms";
+interface CreditOption { organisation_id: string; org_name: string; max_credit_days: number; credit_limit: number; available: number }
 
 const initialAddress = { street: "", city: "", state: "", zipCode: "", country: "India" };
 
@@ -53,6 +55,26 @@ const CheckoutPage: React.FC = () => {
   const [utr, setUtr] = useState("");
   const [paymentProof, setPaymentProof] = useState<File | null>(null);
   const [saving, setSaving] = useState(false);
+  // Credit terms: offered when the user can order for an organisation approved for credit with enough left.
+  const creditOptions = useQuery({
+    enabled: !!user,
+    queryKey: ["credit-checkout-options", user?.id],
+    queryFn: async (): Promise<CreditOption[]> => {
+      const { data, error: e } = await (supabase as any).rpc("credit_checkout_options");
+      if (e) return [];
+      return (data ?? []) as CreditOption[];
+    },
+  });
+  const usableCredit = (creditOptions.data ?? []).filter((o) => Number(o.available) >= totalAmount && totalAmount > 0);
+  const [creditOrg, setCreditOrg] = useState<string>("");
+  const [creditDays, setCreditDays] = useState<number>(30);
+  const chosenCredit = usableCredit.find((o) => o.organisation_id === creditOrg) ?? usableCredit[0];
+  useEffect(() => {
+    if (chosenCredit && creditOrg !== chosenCredit.organisation_id) {
+      setCreditOrg(chosenCredit.organisation_id);
+      setCreditDays(Math.min(30, chosenCredit.max_credit_days));
+    }
+  }, [chosenCredit, creditOrg]);
   const [error, setError] = useState<string | null>(null);
 
   if (!user) {
@@ -125,6 +147,22 @@ const CheckoutPage: React.FC = () => {
           .upload(fileName, paymentProof);
         if (uploadErr) throw new Error("Failed to upload payment proof.");
         paymentProofUrl = fileName;
+      }
+
+      const items = cart.map((item) => ({ product_id: item.productId, offer_id: item.offerId ?? null, quantity: item.quantity }));
+      const buyer = { email: buyerEmail, phone: buyerPhone, gstin: isB2B ? buyerGstin : null, company_name: isB2B ? buyerCompanyName : null };
+      if (paymentMethod === "credit_terms") {
+        if (!chosenCredit) throw new Error("Credit terms are not available for this order.");
+        const { data: cd, error: ce } = await (supabase as any).rpc("place_order_on_credit", {
+          p_items: items, p_shipping: shipping, p_buyer: buyer, p_org: chosenCredit.organisation_id, p_days: creditDays,
+        });
+        if (ce) throw new Error(ce.message || "Could not place your order on credit.");
+        const r = cd as { order_id: string; total_amount: number; seller_count: number; due_by: string };
+        track("order_placed", { method: "credit_terms", value: Math.round(r.total_amount), sellers: r.seller_count });
+        clearCart();
+        toast({ title: "Order placed on credit", description: `Pay by ${new Date(r.due_by).toLocaleDateString("en-IN")}. Each seller's invoice will ask you to accept it.` });
+        navigate(`/order-success?orderId=${r.order_id}`);
+        return;
       }
 
       // The database prices, validates stock and splits the order by seller.
@@ -404,7 +442,43 @@ const CheckoutPage: React.FC = () => {
                     </span>
                   </Label>
                 )}
+                {usableCredit.length > 0 && chosenCredit && (
+                  <Label
+                    htmlFor="pm-credit"
+                    className="flex items-start gap-3 rounded-lg border p-4 cursor-pointer has-[:checked]:border-primary has-[:checked]:bg-primary/5"
+                  >
+                    <RadioGroupItem id="pm-credit" value="credit_terms" className="mt-1" />
+                    <span>
+                      <span className="block font-medium">Credit terms: pay later</span>
+                      <span className="block text-sm text-muted-foreground font-normal">
+                        For {chosenCredit.org_name}. ₹{Math.round(Number(chosenCredit.available)).toLocaleString("en-IN")} available, up to {chosenCredit.max_credit_days} days.
+                      </span>
+                    </span>
+                  </Label>
+                )}
               </RadioGroup>
+
+              {paymentMethod === "credit_terms" && chosenCredit && (
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {usableCredit.length > 1 && (
+                    <div>
+                      <Label htmlFor="credit-org">Order for</Label>
+                      <select id="credit-org" className="mt-1 w-full rounded-md border bg-background p-2 text-sm"
+                        value={chosenCredit.organisation_id} onChange={(e) => setCreditOrg(e.target.value)}>
+                        {usableCredit.map((o) => <option key={o.organisation_id} value={o.organisation_id}>{o.org_name}</option>)}
+                      </select>
+                    </div>
+                  )}
+                  <div>
+                    <Label htmlFor="credit-days">Pay within (days)</Label>
+                    <Input id="credit-days" type="number" min={1} max={chosenCredit.max_credit_days} value={creditDays}
+                      onChange={(e) => setCreditDays(Math.max(1, Math.min(chosenCredit.max_credit_days, Number(e.target.value) || 1)))} />
+                  </div>
+                  <p className="text-sm text-muted-foreground sm:col-span-2">
+                    Every seller in your cart must sell on these terms; if one doesn't, we'll tell you before the order is placed.
+                  </p>
+                </div>
+              )}
 
               {paymentMethod === "bank_transfer" && (
                 <>
@@ -506,7 +580,9 @@ const CheckoutPage: React.FC = () => {
                   <span>
                     {paymentMethod === "razorpay"
                       ? "Online (Razorpay)"
-                      : <>Bank transfer · <span className="font-mono">{utr}</span></>}
+                      : paymentMethod === "credit_terms"
+                        ? `Credit terms · ${creditDays} days${chosenCredit ? ` · ${chosenCredit.org_name}` : ""}`
+                        : <>Bank transfer · <span className="font-mono">{utr}</span></>}
                   </span>
                 </div>
                 {paymentProof && (
